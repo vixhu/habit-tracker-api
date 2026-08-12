@@ -4,7 +4,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "habits-db",
+      "database_name": "habit-tracker",
       "database_id": "a8d25c23-b702-4313-a18f-f99dc2e5daf7"
     }
   ]
