@@ -9,6 +9,11 @@ CREATE TABLE users (
     email TEXT NOT NULL UNIQUE,
     hashed_password TEXT NOT NULL,
 
+    gender TEXT,
+    dob TEXT,
+    avatar_url TEXT,
+    bio TEXT,
+    
     is_email_verified BOOLEAN NOT NULL DEFAULT 0,
     is_admin BOOLEAN NOT NULL DEFAULT 0,
 
