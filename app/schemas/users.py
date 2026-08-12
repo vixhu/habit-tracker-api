@@ -1,4 +1,4 @@
-﻿from typing import Optional
+from typing import Optional
 from pydantic import BaseModel, Field
 
 class UserCreate(BaseModel):
@@ -10,7 +10,7 @@ class UserCreate(BaseModel):
     )
     fullname: Optional[str] = None
     email: str = Field(max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
-    password: str = Field(min_length=8, max_length=128)
+    password: Optional[str] = None
     gender: Optional[str] = None
     dob: Optional[str] = None
     avatar_url: Optional[str] = None
