@@ -1,6 +1,5 @@
 from workers import WorkerEntrypoint
 import asgi
-
 from app.main import app
 
 class Default(WorkerEntrypoint):

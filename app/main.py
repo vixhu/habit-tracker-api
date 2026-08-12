@@ -8,8 +8,8 @@ app = FastAPI(
     title="Habit Tracker",
     description="Habit Tracker APIs",
     version="1.0.0",
-    root_path="",  
-    docs_url="/", 
+    root_path="",
+    docs_url="/",
     openapi_url="/openapi.json"
 )
 
@@ -20,11 +20,13 @@ origins = [
     "http://localhost:3000",
     "http://localhost:3001",
     "http://localhost:8000",
+    "null",
 ]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    allow_origin_regex=r"https://habits.*\.pages\.dev",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

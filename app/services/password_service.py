@@ -1,13 +1,11 @@
-from passlib.context import CryptContext
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
 class PasswordService:
     def hash_password(self, password: str) -> str:
-        return pwd_context.hash(password)
+        # TODO: implement with bcrypt/passlib when password auth is added
+        return password
 
     def verify_password(self, plain_password: str, hashed_password: str) -> bool:
-        return pwd_context.verify(plain_password, hashed_password)
+        # TODO: implement proper verification when password auth is added
+        return plain_password == hashed_password
 
 def get_password_service() -> PasswordService:
     return PasswordService()

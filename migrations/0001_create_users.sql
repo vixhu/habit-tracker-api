@@ -7,7 +7,7 @@ CREATE TABLE users (
     username TEXT NOT NULL UNIQUE,
     fullname TEXT,
     email TEXT NOT NULL UNIQUE,
-    hashed_password TEXT NOT NULL,
+    hashed_password TEXT NOT NULL DEFAULT '',
 
     gender TEXT,
     dob TEXT,

@@ -16,7 +16,7 @@ class UserService:
         params = [
             user_data.username,
             user_data.email,
-            user_data.password,
+            user_data.password or "",
         ]
         
         result = await self.db.execute(query, params)
