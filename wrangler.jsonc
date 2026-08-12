@@ -7,7 +7,6 @@
     "python_workers",
     "disable_python_external_sdk"
   ],
-
   "d1_databases": [
     {
       "binding": "DB",
