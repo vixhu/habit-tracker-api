@@ -1,0 +1,9 @@
+[project]
+name = "habits-api"
+version = "0.1.0"
+dependencies = [
+    "fastapi",
+    "pydantic-settings",
+    "passlib",
+    "bcrypt"
+]

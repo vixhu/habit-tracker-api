@@ -1,9 +1,11 @@
 {
   "name": "habits-api",
-  "main": "src/entry.py",
-  "compatibility_date": "2024-04-05",
+  "account_id": "dff38ab225eea4094254aec2e97f0061",
+  "main": "entry.py",
+  "compatibility_date": "2026-08-12",
   "compatibility_flags": [
-    "python_workers"
+    "python_workers",
+    "disable_python_external_sdk"
   ],
   "d1_databases": [
     {

@@ -2,11 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.security import OAuth2PasswordBearer
-from app.config import settings
-from app.database.d1 import D1Database
 from app.api.auth import router as auth_router
-
-
 
 app = FastAPI(
     title="Habit Tracker",
@@ -18,8 +14,6 @@ app = FastAPI(
 )
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
-
-db = D1Database()
 
 origins = [
     "http://localhost:5173",
@@ -36,7 +30,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(auth_router)
 
 def custom_openapi():
     if app.openapi_schema:
@@ -67,3 +60,4 @@ def custom_openapi():
 app.openapi = custom_openapi
 
 
+app.include_router(auth_router)
