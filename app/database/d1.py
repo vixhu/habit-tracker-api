@@ -1,25 +1,12 @@
-import os
-
 import httpx
-from dotenv import load_dotenv
-
-load_dotenv()
+from app.config import settings
 
 
 class D1Database:
     def __init__(self):
-        self.account_id = os.getenv("CLOUDFLARE_ACCOUNT_ID")
-        self.database_id = os.getenv("D1_DATABASE_ID")
-        self.api_token = os.getenv("CLOUDFLARE_API_TOKEN")
-
-        if not self.account_id:
-            raise RuntimeError("CLOUDFLARE_ACCOUNT_ID is not set")
-
-        if not self.database_id:
-            raise RuntimeError("D1_DATABASE_ID is not set")
-
-        if not self.api_token:
-            raise RuntimeError("CLOUDFLARE_API_TOKEN is not set")
+        self.account_id = settings.CLOUDFLARE_ACCOUNT_ID
+        self.database_id = settings.D1_DATABASE_ID
+        self.api_token = settings.CLOUDFLARE_API_TOKEN
 
         self.url = (
             "https://api.cloudflare.com/client/v4"

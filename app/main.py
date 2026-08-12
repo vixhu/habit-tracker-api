@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.security import OAuth2PasswordBearer
-from app.config import settings
+from app.database.d1 import D1Database
 
 
 
@@ -17,7 +17,7 @@ app = FastAPI(
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
 
-
+db = D1Database()
 
 origins = [
     "http://localhost:5173",
@@ -61,4 +61,5 @@ def custom_openapi():
 
 
 app.openapi = custom_openapi
+
 
