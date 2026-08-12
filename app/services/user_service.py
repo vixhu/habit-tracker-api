@@ -1,10 +1,10 @@
 from fastapi import HTTPException, Depends
-from app.database.d1 import D1Database
+from app.database.db import Database
 from app.schemas.users import UserCreate
 from app.dependencies import get_db
 
 class UserService:
-    def __init__(self, db: D1Database):
+    def __init__(self, db: Database):
         self.db = db
 
     async def create_user(self, user_data: UserCreate) -> dict:
@@ -26,5 +26,5 @@ class UserService:
             raise HTTPException(status_code=500, detail="Failed to create user")
 
 
-def get_user_service(db: D1Database = Depends(get_db)) -> UserService:
+def get_user_service(db: Database = Depends(get_db)) -> UserService:
     return UserService(db)

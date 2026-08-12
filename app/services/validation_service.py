@@ -1,9 +1,9 @@
 from fastapi import HTTPException, Depends
-from app.database.d1 import D1Database
+from app.database.db import Database
 from app.dependencies import get_db
 
 class ValidationService:
-    def __init__(self, db: D1Database):
+    def __init__(self, db: Database):
         self.db = db
 
     async def check_if_email_exists(self, email: str):
@@ -18,5 +18,5 @@ class ValidationService:
         if result and len(result) > 0:
             raise HTTPException(status_code=400, detail="Username already taken")
 
-def get_validation_service(db: D1Database = Depends(get_db)) -> ValidationService:
+def get_validation_service(db: Database = Depends(get_db)) -> ValidationService:
     return ValidationService(db)
