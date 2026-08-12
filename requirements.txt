@@ -1,5 +1,2 @@
-fastapi
-pydantic-settings
-passlib
-bcrypt
-workers-py
+
+aiosqlite

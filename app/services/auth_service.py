@@ -15,11 +15,11 @@ class AuthService:
         await self.validation_service.check_if_username_exists(user_create.username)
 
         # Hash the password if provided, otherwise use a placeholder for waitlist
-        if user_create.password:
-            hashed = self.password_service.hash_password(user_create.password)
-            user_create.password = hashed
-        else:
-            user_create.password = ""
+        # if user_create.password:
+        #     # hashed = self.password_service.hash_password(user_create.password)
+        #     user_create.password = hashed
+        # else:
+        #     user_create.password = ""
 
         new_user = await self.user_service.create_user(user_create)
 

@@ -20,8 +20,8 @@ class UserService:
         ]
         
         result = await self.db.execute(query, params)
-        if result.get("result") and len(result["result"][0].get("results", [])) > 0:
-            return result["result"][0]["results"][0]
+        if result and len(result) > 0:
+            return result[0]
         else:
             raise HTTPException(status_code=500, detail="Failed to create user")
 

@@ -9,9 +9,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 7
     reset_token_expire_minutes: int = 15
-    CLOUDFLARE_ACCOUNT_ID: str
     D1_DATABASE_ID: str
-    CLOUDFLARE_API_TOKEN: str
 
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
