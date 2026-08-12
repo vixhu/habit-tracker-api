@@ -3,6 +3,11 @@ created-by = "uv"
 requires-python = ">=3.13.2"
 
 [[packages]]
+name = "aiosqlite"
+version = "0.22.1"
+wheels = [{ url = "https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl", upload-time = 2025-12-23T19:25:42Z, size = 17405, hashes = { sha256 = "21c002eb13823fad740196c5a2e9d8e62f6243bd9e7e4a1f87fb5e44ecb4fceb" } }]
+
+[[packages]]
 name = "annotated-doc"
 version = "0.0.5"
 wheels = [{ url = "https://files.pythonhosted.org/packages/3e/30/e900b21425a860e195f32e37657aa1f7c7f2b1bfb26f03ca209b90933c06/annotated_doc-0.0.5-py3-none-any.whl", upload-time = 2026-07-28T13:50:57Z, size = 5302, hashes = { sha256 = "117bac03a25ede5df5440e855b32d556049ca169ead221505badf432fed4b101" } }]
