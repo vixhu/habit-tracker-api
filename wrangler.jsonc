@@ -1,0 +1,11 @@
+{
+  "name": "habits-api",
+  "compatibility_date": "2024-04-05",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "habits-db",
+      "database_id": "a8d25c23-b702-4313-a18f-f99dc2e5daf7"
+    }
+  ]
+}
