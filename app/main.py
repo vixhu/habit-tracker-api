@@ -20,7 +20,7 @@ origins = [
     "http://localhost:3000",
     "http://localhost:3001",
     "http://localhost:8000",
-    "null",
+    "https://habits.vichu.xyz",
 ]
 
 app.add_middleware(
