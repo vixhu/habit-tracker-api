@@ -13,10 +13,13 @@ class ValidationService:
             raise HTTPException(status_code=400, detail="Email already registered")
 
     async def check_if_username_exists(self, username: str):
+        if not await self.is_username_available(username):
+            raise HTTPException(status_code=400, detail="Username already taken")
+            
+    async def is_username_available(self, username: str) -> bool:
         query = "SELECT id FROM users WHERE username = ?"
         result = await self.db.execute(query, [username])
-        if result and len(result) > 0:
-            raise HTTPException(status_code=400, detail="Username already taken")
+        return not (result and len(result) > 0)
 
 def get_validation_service(db: Database = Depends(get_db)) -> ValidationService:
     return ValidationService(db)
