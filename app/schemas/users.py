@@ -6,7 +6,7 @@ class UserCreate(BaseModel):
     username: str = Field(
         min_length=3,
         max_length=30,
-        pattern=r"^[A-Za-z0-9_-]+$"
+        pattern=r"^[a-z0-9_-]+$"
     )
     fullname: Optional[str] = None
     email: str = Field(max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")

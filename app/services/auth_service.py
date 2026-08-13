@@ -11,6 +11,9 @@ class AuthService:
         self.validation_service = validation_service
 
     async def register_user(self, user_create: UserCreate):
+        user_create.username = user_create.username.strip().lower()
+        user_create.email = user_create.email.strip().lower()
+
         await self.validation_service.check_if_email_exists(user_create.email)
         await self.validation_service.check_if_username_exists(user_create.username)
 
