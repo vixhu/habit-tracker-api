@@ -63,7 +63,13 @@ app.openapi = custom_openapi
 
 from app.api.habits import router as habits_router
 from app.api.dashboard import router as dashboard_router
+from app.api.analytics import router as analytics_router
+from app.api.routines import router as routines_router
+from app.api.mood import router as mood_router
 
 app.include_router(auth_router)
 app.include_router(habits_router)
 app.include_router(dashboard_router)
+app.include_router(analytics_router)
+app.include_router(routines_router)
+app.include_router(mood_router)
