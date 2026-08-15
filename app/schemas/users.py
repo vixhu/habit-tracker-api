@@ -26,3 +26,7 @@ class UserOut(BaseModel):
     bio: Optional[str] = None
     is_email_verified: bool
     is_admin: bool
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str

@@ -1,7 +1,7 @@
 from typing import Optional
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from app.schemas.users import UserCreate
+from app.schemas.users import UserCreate, LoginRequest
 from app.services.auth_service import AuthService, get_auth_service
 from app.services.validation_service import ValidationService, get_validation_service
 
@@ -56,11 +56,5 @@ async def verify_email(
 ):
     return await auth_service.verify_email(request.token, request.otp_code)
 
-from fastapi.security import OAuth2PasswordRequestForm
+@router.post("/login")`nasync def login(`n    request: LoginRequest,`n    auth_service: AuthService = Depends(get_auth_service)`n):`n    return await auth_service.login(request.email, request.password)
 
-@router.post("/login")
-async def login(
-    form_data: OAuth2PasswordRequestForm = Depends(),
-    auth_service: AuthService = Depends(get_auth_service)
-):
-    return await auth_service.login(form_data.username, form_data.password)
