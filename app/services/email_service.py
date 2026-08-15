@@ -6,10 +6,6 @@ resend.api_key = settings.RESEND_API_KEY
 class EmailService:
     @staticmethod
     async def send_otp(email: str, otp_code: str, token: str):
-        if not settings.RESEND_API_KEY:
-            print(f"Skipping email send for {email} (no API key). OTP: {otp_code}")
-            return
-            
         verification_link = f"http://localhost:3000/verify?token={token}&code={otp_code}"
             
         html_content = f"""
@@ -38,7 +34,7 @@ class EmailService:
         """
             
         params: resend.Emails.SendParams = {
-            "from": "Purple <onboarding@resend.dev>",
+            "from": "Purple <habits@vichu.xyz>",
             "to": [email],
             "subject": "Verify your email - Purple",
             "html": html_content,

@@ -40,17 +40,11 @@ class AuthService:
         # Send OTP via Resend
         await EmailService.send_otp(new_user["email"], otp_code, temp_token)
 
-        response_data = {
+        return {
             "message": "User created successfully. Please verify your email.",
             "user": new_user,
             "token": temp_token
         }
-        
-        from app.config import settings
-        if not settings.RESEND_API_KEY:
-            response_data["dev_otp_code"] = otp_code
-
-        return response_data
 
         
     async def verify_email(self, token: str, otp_code: str):

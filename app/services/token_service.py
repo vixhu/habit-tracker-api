@@ -8,15 +8,15 @@ class TokenService:
     def create_temp_token(user_id: int) -> str:
         payload = {
             "sub": str(user_id),
-            "exp": datetime.now(timezone.utc) + timedelta(minutes=settings.reset_token_expire_minutes),
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=settings.RESET_TOKEN_EXPIRE_MINUTES),
             "iat": datetime.now(timezone.utc)
         }
-        return jwt.encode(payload, settings.temp_secret, algorithm=settings.algorithm)
+        return jwt.encode(payload, settings.TEMP_SECRET, algorithm=settings.ALGORITHM)
 
     @staticmethod
     def verify_temp_token(token: str) -> int:
         try:
-            payload = jwt.decode(token, settings.temp_secret, algorithms=[settings.algorithm])
+            payload = jwt.decode(token, settings.TEMP_SECRET, algorithms=[settings.ALGORITHM])
             return int(payload["sub"])
         except jwt.ExpiredSignatureError:
             raise HTTPException(status_code=400, detail="Token has expired")
