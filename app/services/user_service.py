@@ -25,6 +25,10 @@ class UserService:
         else:
             raise HTTPException(status_code=500, detail="Failed to create user")
 
+    async def mark_email_as_verified(self, user_id: int):
+        query = "UPDATE users SET is_email_verified = ? WHERE id = ?"
+        await self.db.execute(query, [True, user_id])
+
 
 def get_user_service(db: Database = Depends(get_db)) -> UserService:
     return UserService(db)

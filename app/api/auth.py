@@ -44,3 +44,15 @@ async def register(
     auth_service: AuthService = Depends(get_auth_service)
 ):
     return await auth_service.register_user(user_create)
+
+class VerifyEmailRequest(BaseModel):
+    token: str
+    otp_code: str
+
+@router.post("/verify-email")
+async def verify_email(
+    request: VerifyEmailRequest,
+    auth_service: AuthService = Depends(get_auth_service)
+):
+    return await auth_service.verify_email(request.token, request.otp_code)
+
