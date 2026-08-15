@@ -37,7 +37,10 @@ class OTPService:
             return False
             
         otp_record = results[0]
-        if otp_record.get('is_used'):
+        
+        is_used = otp_record.get('is_used')
+        # D1 API might return boolean as string "false" or "true", or int 0/1
+        if str(is_used).lower() in ['true', '1']:
             return False
             
         expires_at_str = otp_record.get('expires_at')
