@@ -7,16 +7,16 @@ class UserService:
     def __init__(self, db: Database):
         self.db = db
 
-    async def create_user(self, user_data: UserCreate) -> dict:
+    async def create_user(self, email: str, password: str, username: str) -> dict:
         query = """
             INSERT INTO users (username, email, hashed_password)
             VALUES (?, ?, ?)
             RETURNING id, username, email, is_email_verified, is_admin
         """
         params = [
-            user_data.username,
-            user_data.email,
-            user_data.password or "",
+            username,
+            email,
+            password,
         ]
         
         result = await self.db.execute(query, params)

@@ -16,20 +16,19 @@ class AuthService:
         self.token_service = token_service
 
     async def register_user(self, user_create: UserCreate):
-        user_create.username = user_create.username.strip().lower()
-        user_create.email = user_create.email.strip().lower()
+        email = user_create.email.strip().lower()
+        await self.validation_service.check_if_email_exists(email)
+        
+        import re, uuid
+        base = re.sub(r'[^a-z0-9_-]', '', email.split('@')[0])
+        username = f"{base}_{uuid.uuid4().hex[:6]}"
+            
+        await self.validation_service.check_if_username_exists(username)
 
-        await self.validation_service.check_if_email_exists(user_create.email)
-        await self.validation_service.check_if_username_exists(user_create.username)
+        # Hash the password
+        hashed_pw = self.password_service.hash_password(user_create.password)
 
-        # Hash the password if provided
-        if user_create.password:
-            hashed = self.password_service.hash_password(user_create.password)
-            user_create.password = hashed
-        else:
-            user_create.password = ""
-
-        new_user = await self.user_service.create_user(user_create)
+        new_user = await self.user_service.create_user(email, hashed_pw, username)
         
         # Generate and store OTP
         otp_code = await self.otp_service.create_and_store_otp(new_user["id"])

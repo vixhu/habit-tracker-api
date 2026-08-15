@@ -2,19 +2,8 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 class UserCreate(BaseModel):
-
-    username: str = Field(
-        min_length=3,
-        max_length=30,
-        pattern=r"^[a-z0-9_-]+$"
-    )
-    fullname: Optional[str] = None
     email: str = Field(max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
-    password: Optional[str] = None
-    gender: Optional[str] = None
-    dob: Optional[str] = None
-    avatar_url: Optional[str] = None
-    bio: Optional[str] = None
+    password: str = Field(min_length=6, max_length=128)
 
 class UserUpdate(BaseModel):
 
