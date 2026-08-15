@@ -56,5 +56,10 @@ async def verify_email(
 ):
     return await auth_service.verify_email(request.token, request.otp_code)
 
-@router.post("/login")`nasync def login(`n    request: LoginRequest,`n    auth_service: AuthService = Depends(get_auth_service)`n):`n    return await auth_service.login(request.email, request.password)
+@router.post("/login")
+async def login(
+    request: LoginRequest,
+    auth_service: AuthService = Depends(get_auth_service)
+):
+    return await auth_service.login(request.email, request.password)
 
