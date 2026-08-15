@@ -4,7 +4,7 @@
 CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
 
-    username TEXT NOT NULL UNIQUE,
+    username TEXT UNIQUE,
     fullname TEXT,
     email TEXT NOT NULL UNIQUE,
     hashed_password TEXT NOT NULL DEFAULT '',

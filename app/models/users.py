@@ -7,7 +7,7 @@ class User(Base):
     
     id = Column(Integer, primary_key=True, autoincrement=True)
     
-    username = Column(String, nullable=False, unique=True)
+    username = Column(String, nullable=True, unique=True)
     fullname = Column(String)
     email = Column(String, nullable=False, unique=True)
     hashed_password = Column(String, nullable=False)
