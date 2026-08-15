@@ -7,14 +7,13 @@ class UserService:
     def __init__(self, db: Database):
         self.db = db
 
-    async def create_user(self, email: str, password: str, username: str) -> dict:
+    async def create_user(self, email: str, password: str) -> dict:
         query = """
-            INSERT INTO users (username, email, hashed_password)
-            VALUES (?, ?, ?)
-            RETURNING id, username, email, is_email_verified, is_admin
+            INSERT INTO users (email, hashed_password)
+            VALUES (?, ?)
+            RETURNING id, email, is_email_verified, is_admin
         """
         params = [
-            username,
             email,
             password,
         ]
@@ -29,9 +28,9 @@ class UserService:
         query = "UPDATE users SET is_email_verified = ? WHERE id = ?"
         await self.db.execute(query, [True, user_id])
 
-    async def get_user_by_email_or_username(self, username_or_email: str) -> dict:
-        query = "SELECT * FROM users WHERE email = ? OR username = ?"
-        results = await self.db.execute(query, [username_or_email.lower(), username_or_email.lower()])
+    async def get_user_by_email(self, email: str) -> dict:
+        query = "SELECT * FROM users WHERE email = ?"
+        results = await self.db.execute(query, [email.lower()])
         return results[0] if results else None
 
 

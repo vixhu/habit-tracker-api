@@ -18,17 +18,11 @@ class AuthService:
     async def register_user(self, user_create: UserCreate):
         email = user_create.email.strip().lower()
         await self.validation_service.check_if_email_exists(email)
-        
-        import re, uuid
-        base = re.sub(r'[^a-z0-9_-]', '', email.split('@')[0])
-        username = f"{base}_{uuid.uuid4().hex[:6]}"
-            
-        await self.validation_service.check_if_username_exists(username)
 
         # Hash the password
         hashed_pw = self.password_service.hash_password(user_create.password)
 
-        new_user = await self.user_service.create_user(email, hashed_pw, username)
+        new_user = await self.user_service.create_user(email, hashed_pw)
         
         # Generate and store OTP
         otp_code = await self.otp_service.create_and_store_otp(new_user["id"])
@@ -56,9 +50,8 @@ class AuthService:
         await self.user_service.mark_email_as_verified(user_id)
         return {"message": "Email verified successfully"}
 
-    async def login(self, username_or_email: str, password: str):
-        # Allow login with email or username
-        user = await self.user_service.get_user_by_email_or_username(username_or_email)
+    async def login(self, email: str, password: str):
+        user = await self.user_service.get_user_by_email(email)
         if not user:
             raise HTTPException(status_code=401, detail="Invalid credentials")
             
@@ -75,7 +68,6 @@ class AuthService:
             "token_type": "bearer",
             "user": {
                 "id": user["id"],
-                "username": user["username"],
                 "email": user["email"]
             }
         }
