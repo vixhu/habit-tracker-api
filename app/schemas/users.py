@@ -2,7 +2,7 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 class UserCreate(BaseModel):
-    email: str = Field(max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+    email: str 
     password: str = Field(min_length=6, max_length=128)
 
 class UserUpdate(BaseModel):
