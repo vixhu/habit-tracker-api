@@ -29,6 +29,11 @@ class UserService:
         query = "UPDATE users SET is_email_verified = ? WHERE id = ?"
         await self.db.execute(query, [True, user_id])
 
+    async def get_user_by_email_or_username(self, username_or_email: str) -> dict:
+        query = "SELECT * FROM users WHERE email = ? OR username = ?"
+        results = await self.db.execute(query, [username_or_email.lower(), username_or_email.lower()])
+        return results[0] if results else None
+
 
 def get_user_service(db: Database = Depends(get_db)) -> UserService:
     return UserService(db)

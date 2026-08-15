@@ -10,9 +10,9 @@ class EmailService:
             
         html_content = f"""
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">
-            <h2 style="color: #6a1b9a;">Welcome to Purple!</h2>
+            <h2 style="color: #6a1b9a;">Welcome to Blue!</h2>
             <p>Hi there,</p>
-            <p>Thanks for joining the early access waitlist. To complete your registration and secure your spot, please verify your email address.</p>
+            <p>Thanks for joining Blue. To complete your registration and secure your spot, please verify your email address.</p>
             
             <div style="background-color: #f3e5f5; padding: 20px; text-align: center; border-radius: 8px; margin: 24px 0;">
                 <p style="margin-top: 0; font-size: 14px; color: #666;">Your Verification Code</p>
@@ -28,15 +28,15 @@ class EmailService:
             </p>
             <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
             <p style="font-size: 12px; color: #999; text-align: center;">
-                Purple Habit Tracker
+                Blue Habit Tracker
             </p>
         </div>
         """
             
         params: resend.Emails.SendParams = {
-            "from": "Purple <habits@vichu.xyz>",
+            "from": "Blue <habits@vichu.xyz>",
             "to": [email],
-            "subject": "Verify your email - Purple",
+            "subject": "Verify your email - Blue",
             "html": html_content,
         }
         try:

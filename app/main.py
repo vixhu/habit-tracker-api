@@ -61,5 +61,9 @@ def custom_openapi():
 
 app.openapi = custom_openapi
 
+from app.api.habits import router as habits_router
+from app.api.dashboard import router as dashboard_router
 
 app.include_router(auth_router)
+app.include_router(habits_router)
+app.include_router(dashboard_router)

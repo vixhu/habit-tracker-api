@@ -57,6 +57,30 @@ class AuthService:
         await self.user_service.mark_email_as_verified(user_id)
         return {"message": "Email verified successfully"}
 
+    async def login(self, username_or_email: str, password: str):
+        # Allow login with email or username
+        user = await self.user_service.get_user_by_email_or_username(username_or_email)
+        if not user:
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+            
+        if not self.password_service.verify_password(password, user["hashed_password"]):
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+            
+        if not user.get("is_email_verified"):
+            raise HTTPException(status_code=401, detail="Please verify your email first")
+            
+        access_token = self.token_service.create_access_token(user["id"])
+        
+        return {
+            "access_token": access_token,
+            "token_type": "bearer",
+            "user": {
+                "id": user["id"],
+                "username": user["username"],
+                "email": user["email"]
+            }
+        }
+
 def get_auth_service(
     user_service: UserService = Depends(get_user_service),
     password_service: PasswordService = Depends(get_password_service),
