@@ -1,12 +1,6 @@
 .venv/
-.venv
-__pycache__
 __pycache__/
-.git/
 .wrangler/
 .env
+local.db
 
-.env
-.env
-.env
-.env
