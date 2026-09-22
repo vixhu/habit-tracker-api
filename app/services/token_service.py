@@ -49,6 +49,25 @@ class TokenService:
             expires_delta=timedelta(minutes=settings.reset_token_expire_minutes),
         )
 
+    def create_refresh_token(self, user_id: int):
+        return self.create_jwt_token(
+            data={"sub": str(user_id), "type": "refresh"},
+            secret=settings.refresh_secret,
+            expires_delta=timedelta(days=settings.refresh_token_expire_days),
+        )
+
+    @staticmethod
+    def verify_refresh_token(token: str):
+        try:
+            payload = jwt_decode(token, settings.refresh_secret, algorithms=[settings.algorithm])
+        except ExpiredSignatureError:
+            raise HTTPException(status_code=401, detail="Token has expired")
+        except InvalidTokenError:
+            raise HTTPException(status_code=401, detail="Invalid Token")
+        if payload.get("type") != "refresh":
+            raise HTTPException(status_code=401, detail="Invalid Token")
+        return payload["sub"]
+
     @staticmethod
     def create_jwt_token(data: dict, secret: str, expires_delta: timedelta):
         to_encode = data.copy()

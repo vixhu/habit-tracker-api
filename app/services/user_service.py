@@ -51,6 +51,12 @@ class UserService:
             [True, user_id],
         )
 
+    async def update_password(self, user_id: int, hashed_password: str):
+        await self.db.execute(
+            "UPDATE users SET hashed_password = ? WHERE id = ?",
+            [hashed_password, user_id],
+        )
+
     async def get_user_from_token(self, token):
         user_id = self.token_service.verify_access_token(token)
         try:

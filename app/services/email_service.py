@@ -24,12 +24,8 @@ def format_from_address(from_address: str, from_name: str | None = None) -> str:
 class EmailService:
     async def send_otp(self, email: str, otp_code: str, token: str):
         resend.api_key = settings.resend_api_key
-        base_url = settings.api_base_url.rstrip("/")
-        verification_link = (
-            f"{base_url}/auth/verify-email"
-            f"?token={quote(token, safe='')}"
-            f"&otp_code={quote(otp_code, safe='')}"
-        )
+        base_url = settings.app_base_url.rstrip("/")
+        verification_link = f"{base_url}/verify?token={quote(token, safe='')}"
         html_content = f"""
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">
             <h2 style="color: #6a1b9a;">Welcome to habit tracker</h2>
@@ -64,6 +60,34 @@ habit tracker
             resend.Emails.send(params)
         except Exception:
             logger.exception("Failed to send verification email")
+
+    async def send_password_reset(self, email: str, otp_code: str, token: str):
+        resend.api_key = settings.resend_api_key
+        base_url = settings.app_base_url.rstrip("/")
+        reset_link = f"{base_url}/reset?token={quote(token, safe='')}"
+        html_content = f"""
+        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #262626;">
+            <h2 style="color: #262626;">Reset your password</h2>
+            <p>Use this code to choose a new password for habit tracker.</p>
+            <div style="background-color: #f0f0f0; padding: 20px; text-align: center; margin: 24px 0;">
+                <p style="margin-top: 0; font-size: 14px; color: #6b6b6b;">Your reset code</p>
+                <h1 style="margin: 10px 0; font-size: 36px; letter-spacing: 8px; color: #262626;">{otp_code}</h1>
+            </div>
+            <p style="text-align: center;">
+                <a href="{reset_link}" style="background-color: #ff5e1f; color: white; padding: 12px 24px; text-decoration: none; font-weight: bold; display: inline-block;">Reset password</a>
+            </p>
+        </div>
+        """
+        params: resend.Emails.SendParams = {
+            "from": format_from_address(settings.email_from_address, settings.email_from_name),
+            "to": [email],
+            "subject": "Reset your password - habit tracker",
+            "html": html_content,
+        }
+        try:
+            resend.Emails.send(params)
+        except Exception:
+            logger.exception("Failed to send password reset email")
 
 
 def get_email_service() -> EmailService:

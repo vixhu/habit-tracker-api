@@ -1,8 +1,16 @@
+from datetime import timedelta
+
 from fastapi import Depends, HTTPException
 
 from app.database import Database, get_db
 from app.schemas.habit_completions import HabitCompletionCreate
 from app.schemas.habits import HabitCreate, HabitUpdate
+from app.services.schedule import (
+    counts_as_done,
+    index_completions,
+    is_due_on,
+    progress_for,
+)
 from app.services.user_service import UserService, get_user_service
 from app.utils.pagination import page_meta, page_window
 
@@ -24,11 +32,21 @@ class HabitService:
         self.db = db
         self.user_service = user_service
 
-    async def get_all_habits(self, token: str, page: int | None = None, limit: int | None = None):
+    async def get_all_habits(
+        self,
+        token: str,
+        page: int | None = None,
+        limit: int | None = None,
+        include_archived: bool = False,
+    ):
         user = await self.user_service.get_user_from_token(token)
         window = page_window(page, limit)
-        where = "WHERE user_id = ? AND is_active = ? AND is_archived = ?"
-        params = [user["id"], True, False]
+        if include_archived:
+            where = "WHERE user_id = ?"
+            params = [user["id"]]
+        else:
+            where = "WHERE user_id = ? AND is_active = ? AND is_archived = ?"
+            params = [user["id"], True, False]
 
         if window is None:
             results = await self.db.execute(
@@ -128,8 +146,12 @@ class HabitService:
             raise HTTPException(status_code=404, detail="Habit not found")
 
         await self.db.execute(
-            "UPDATE habits SET is_archived = ?, is_active = ?, updated_by = ? WHERE id = ? AND user_id = ?",
-            [True, False, user["id"], habit_id, user["id"]],
+            "DELETE FROM habit_completions WHERE habit_id = ? AND user_id = ?",
+            [habit_id, user["id"]],
+        )
+        await self.db.execute(
+            "DELETE FROM habits WHERE id = ? AND user_id = ?",
+            [habit_id, user["id"]],
         )
         return {"message": "Habit deleted successfully"}
 
@@ -183,9 +205,117 @@ class HabitService:
         if not results:
             raise HTTPException(status_code=500, detail="Failed to log habit")
 
+        completion_id = results[0]["id"]
+        # UNIQUE (habit_id, completion_date) plus the user_id filter makes
+        # check-ins idempotent for (user_id, habit_id, completion_date).
+        saved = await self.db.execute(
+            "SELECT * FROM habit_completions WHERE id = ?",
+            [completion_id],
+        )
         return {
             "message": "Habit logged successfully",
-            "id": results[0]["id"],
+            "id": completion_id,
+            "completion": saved[0] if saved else None,
+        }
+
+    async def get_completions(
+        self,
+        habit_id: int,
+        token: str,
+        from_date: str | None = None,
+        to_date: str | None = None,
+    ):
+        user = await self.user_service.get_user_from_token(token)
+        habit = await self._get_habit_row(habit_id, user["id"])
+        if not habit:
+            raise HTTPException(status_code=404, detail="Habit not found")
+
+        sql = "SELECT * FROM habit_completions WHERE habit_id = ? AND user_id = ?"
+        params: list = [habit_id, user["id"]]
+        if from_date:
+            sql += " AND completion_date >= ?"
+            params.append(from_date)
+        if to_date:
+            sql += " AND completion_date <= ?"
+            params.append(to_date)
+        sql += " ORDER BY completion_date ASC"
+        return await self.db.execute(sql, params)
+
+    async def delete_completion(self, habit_id: int, completion_id: int, token: str):
+        user = await self.user_service.get_user_from_token(token)
+        rows = await self.db.execute(
+            "SELECT id FROM habit_completions WHERE id = ? AND habit_id = ? AND user_id = ?",
+            [completion_id, habit_id, user["id"]],
+        )
+        if not rows:
+            raise HTTPException(status_code=404, detail="Completion not found")
+        await self.db.execute(
+            "DELETE FROM habit_completions WHERE id = ? AND user_id = ?",
+            [completion_id, user["id"]],
+        )
+        return {"message": "Completion removed"}
+
+    async def get_today(self, token: str, day):
+        user = await self.user_service.get_user_from_token(token)
+        habits = await self.db.execute(
+            """
+            SELECT * FROM habits
+            WHERE user_id = ? AND is_active = ? AND is_archived = ?
+            ORDER BY sort_order ASC, id ASC
+            """,
+            [user["id"], True, False],
+        )
+        completions = await self.db.execute(
+            """
+            SELECT * FROM habit_completions
+            WHERE user_id = ? AND completion_date >= ? AND completion_date <= ?
+            """,
+            [user["id"], (day - timedelta(days=7)).isoformat(), day.isoformat()],
+        )
+        routines = await self.db.execute(
+            "SELECT id, name FROM routines WHERE user_id = ?",
+            [user["id"]],
+        )
+        routine_names = {row["id"]: row["name"] for row in routines}
+        by_habit: dict[int, list] = {}
+        for row in completions:
+            by_habit.setdefault(row["habit_id"], []).append(row)
+
+        slots = {name: [] for name in ("morning", "afternoon", "evening", "anytime")}
+        totals = {"due": 0, "done": 0, "skipped": 0, "partial": 0}
+        for raw in habits:
+            habit = normalize_habit(dict(raw))
+            if not habit.get("time_slot"):
+                habit["time_slot"] = "anytime"
+            indexed = index_completions(by_habit.get(habit["id"], []))
+            if not is_due_on(habit, day, indexed):
+                continue
+            completion = indexed.get(day)
+            status = str(completion.get("status") or "").lower() if completion else ""
+            if counts_as_done(habit, completion):
+                totals["done"] += 1
+            elif status == "skipped":
+                totals["skipped"] += 1
+            elif status == "partial":
+                totals["partial"] += 1
+            totals["due"] += 1
+            slot = habit.get("time_slot") or "anytime"
+            if slot not in slots:
+                slot = "anytime"
+            habit["today_completion"] = dict(completion) if completion else None
+            habit["due"] = True
+            habit["progress"] = progress_for(habit, completion)
+            habit["routine_name"] = routine_names.get(habit.get("routine_id"))
+            slots[slot].append(habit)
+
+        return {
+            "date": day.isoformat(),
+            "slots": [
+                {"time_slot": name, "habits": items}
+                for name, items in slots.items()
+                if items
+            ],
+            "totals": totals,
         }
 
     async def get_recent_completions(self, user_id: int, days: int = 14):

@@ -1,80 +1,73 @@
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from fastapi import Depends, HTTPException
 
 from app.database import Database, get_db
+from app.services.habit_service import normalize_habit
+from app.services.schedule import index_completions, local_today, rate_between, streak_pair, week_start
 from app.services.user_service import UserService, get_user_service
 
 
 class AnalyticsService:
+    """Streak math lives in schedule.py. See that module for the streak rule."""
+
     def __init__(self, db, user_service: UserService):
         self.db = db
         self.user_service = user_service
 
-    async def get_habit_stats(self, habit_id: int, token: str):
+    async def get_habit_stats(self, habit_id: int, token: str, tz_name: str | None = None):
         user = await self.user_service.get_user_from_token(token)
-        habit = await self.db.execute(
-            "SELECT id FROM habits WHERE id = ? AND user_id = ?",
+        rows = await self.db.execute(
+            "SELECT * FROM habits WHERE id = ? AND user_id = ?",
             [habit_id, user["id"]],
         )
-        if not habit:
+        if not rows:
             raise HTTPException(status_code=404, detail="Habit not found")
+        habit = normalize_habit(dict(rows[0]))
+        if not habit.get("time_slot"):
+            habit["time_slot"] = "anytime"
 
         completions = await self.db.execute(
-            "SELECT * FROM habit_completions WHERE habit_id = ? AND user_id = ? ORDER BY completion_date DESC",
+            "SELECT * FROM habit_completions WHERE habit_id = ? AND user_id = ? ORDER BY completion_date ASC",
             [habit_id, user["id"]],
         )
+        today = local_today(tz_name)
+        current_streak, best_streak = streak_pair(habit, completions, today)
+        indexed = index_completions(completions)
 
-        current_streak = 0
-        longest_streak = 0
-        current_temp = 0
-        today = datetime.now(timezone.utc).date()
-        date_set = {completion["completion_date"]: completion for completion in completions}
-
-        check_date = today
-        while True:
-            day = check_date.strftime("%Y-%m-%d")
-            completion = date_set.get(day)
-            if completion:
-                if completion["status"] == "done":
-                    current_streak += 1
-                elif completion["status"] == "miss":
-                    if not (current_streak == 0 and check_date == today):
-                        break
-            elif check_date < today:
-                break
-            check_date -= timedelta(days=1)
-
-        for completion in completions:
-            if completion["status"] == "done":
-                current_temp += 1
-                if current_temp > longest_streak:
-                    longest_streak = current_temp
-            elif completion["status"] == "miss":
-                current_temp = 0
-
+        # 16 full weeks ending this week, Monday-aligned, so the UI heatmap fits.
+        start = week_start(today) - timedelta(days=15 * 7)
         heatmap = []
-        for index in range(90):
-            day = (today - timedelta(days=89 - index)).strftime("%Y-%m-%d")
-            completion = date_set.get(day)
+        quantity = []
+        day = start
+        while day <= today:
+            completion = indexed.get(day)
             if completion:
+                logged = completion.get("quantity_logged")
                 heatmap.append({
-                    "date": day,
-                    "status": completion["status"],
-                    "quantity": completion.get("quantity_logged"),
+                    "date": day.isoformat(),
+                    "status": str(completion.get("status") or "none"),
+                    "quantity_logged": logged,
                 })
+                if logged is not None:
+                    quantity.append({"date": day.isoformat(), "value": logged})
             else:
-                heatmap.append({"date": day, "status": "none", "quantity": None})
-
-        last_30 = [day for day in heatmap[-30:] if day["status"] != "none"]
-        done_30 = len([day for day in last_30 if day["status"] == "done"])
-        rate = (done_30 / len(last_30)) * 100 if last_30 else 0
+                heatmap.append({
+                    "date": day.isoformat(),
+                    "status": "none",
+                    "quantity_logged": None,
+                })
+            day += timedelta(days=1)
 
         return {
+            "habit": habit,
             "current_streak": current_streak,
-            "longest_streak": longest_streak,
-            "completion_rate_30d": round(rate, 1),
+            "best_streak": best_streak,
+            "rate_7": rate_between(habit, completions, today, 7),
+            "rate_30": rate_between(habit, completions, today, 30),
+            "rate_90": rate_between(habit, completions, today, 90),
             "heatmap": heatmap,
+            "quantity": quantity,
         }
 
 

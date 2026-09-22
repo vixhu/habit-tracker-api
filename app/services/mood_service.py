@@ -39,6 +39,29 @@ class MoodService:
             "id": results[0]["id"],
         }
 
+    async def list_moods(self, token: str, from_date: str | None = None, to_date: str | None = None):
+        user = await self.user_service.get_user_from_token(token)
+        sql = "SELECT * FROM mood_logs WHERE user_id = ?"
+        params: list = [user["id"]]
+        if from_date:
+            sql += " AND log_date >= ?"
+            params.append(from_date)
+        if to_date:
+            sql += " AND log_date <= ?"
+            params.append(to_date)
+        sql += " ORDER BY log_date ASC"
+        return await self.db.execute(sql, params)
+
+    async def get_mood(self, token: str, log_date: str):
+        user = await self.user_service.get_user_from_token(token)
+        rows = await self.db.execute(
+            "SELECT * FROM mood_logs WHERE user_id = ? AND log_date = ?",
+            [user["id"], log_date],
+        )
+        if not rows:
+            raise HTTPException(status_code=404, detail="Mood log not found")
+        return rows[0]
+
 
 def get_mood_service(
     db: Database = Depends(get_db),

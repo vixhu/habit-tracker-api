@@ -13,7 +13,7 @@ class OTPService:
     def generate_otp(self, length: int = 6) -> str:
         return "".join(str(random.randint(0, 9)) for _ in range(length))
 
-    async def create_and_store_otp(self, user_id: int) -> str:
+    async def create_and_store_otp(self, user_id: int, otp_type: str = "EMAIL") -> str:
         otp_code = self.generate_otp()
         expires_at = (datetime.now(timezone.utc) + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
         await self.db.execute(
@@ -21,18 +21,18 @@ class OTPService:
             INSERT INTO otp_codes (user_id, otp_code, otp_type, expires_at, is_used, created_by)
             VALUES (?, ?, ?, ?, ?, ?)
             """,
-            [user_id, otp_code, "EMAIL", expires_at, False, user_id],
+            [user_id, otp_code, otp_type, expires_at, False, user_id],
         )
         return otp_code
 
-    async def verify_otp(self, user_id: int, otp_code: str) -> bool:
+    async def verify_otp(self, user_id: int, otp_code: str, otp_type: str = "EMAIL") -> bool:
         results = await self.db.execute(
             """
             SELECT id, expires_at, is_used FROM otp_codes
-            WHERE user_id = ? AND otp_code = ? AND otp_type = 'EMAIL'
+            WHERE user_id = ? AND otp_code = ? AND otp_type = ?
             ORDER BY created_at DESC LIMIT 1
             """,
-            [user_id, otp_code],
+            [user_id, otp_code, otp_type],
         )
         if not results:
             return False
