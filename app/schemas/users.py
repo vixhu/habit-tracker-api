@@ -18,6 +18,32 @@ class VerifyEmailRequest(BaseModel):
     otp_code: str
 
 
+class ResendOtpRequest(BaseModel):
+    email: Optional[str] = None
+    token: Optional[str] = None
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str = Field(min_length=8, max_length=128)
+    otp_code: Optional[str] = None
+
+
+class MeOut(BaseModel):
+    id: int
+    email: str
+    username: Optional[str] = None
+    created_at: Optional[str] = None
+
+
 class UserUpdate(BaseModel):
     fullname: Optional[str] = None
     gender: Optional[str] = None

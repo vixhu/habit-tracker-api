@@ -25,7 +25,7 @@ class HabitCreate(BaseModel):
 
 
 class HabitUpdate(BaseModel):
-    name: Optional[str] = Field(default=None, min_length=1, max_length=50)
+    name: Optional[str] = Field(default=None, min_length=1, max_length=200)
     description: Optional[str] = None
     frequency_type: Optional[str] = None
     frequency_value: Optional[int] = Field(default=None, ge=1)
