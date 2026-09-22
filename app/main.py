@@ -107,6 +107,11 @@ def custom_openapi():
         "/auth/verify-email",
         "/auth/check-username/{username}",
         "/auth/check-email/{email}",
+        "/auth/resend-otp",
+        "/auth/refresh",
+        "/auth/logout",
+        "/auth/forgot-password",
+        "/auth/reset-password",
     }
     for path, operations in openapi_schema["paths"].items():
         for method, operation in operations.items():
