@@ -1,18 +1,24 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+
 class Settings(BaseSettings):
-    ACCESS_SECRET: str
-    TEMP_SECRET: str
-    REFRESH_SECRET: str 
-    ALGORITHM: str
-    ACCESS_TOKEN_EXPIRE_MINUTES: int 
-    REFRESH_TOKEN_EXPIRE_DAYS: int 
-    RESET_TOKEN_EXPIRE_MINUTES: int 
-    D1_DATABASE_ID: str 
-    CLOUDFLARE_ACCOUNT_ID: str 
-    CLOUDFLARE_API_TOKEN: str 
-    RESEND_API_KEY: str 
+    access_secret: str
+    temp_secret: str
+    refresh_secret: str
+    algorithm: str
+    access_token_expire_minutes: int
+    refresh_token_expire_days: int
+    reset_token_expire_minutes: int
+    d1_database_id: str
+    cloudflare_account_id: str
+    cloudflare_api_token: str
+    resend_api_key: str
+    email_from_address: str = "habits@vichu.xyz"
+    email_from_name: str = "habit tracker"
+    docs_enabled: bool = True
+    cors_origins: str | None = None
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
 
 settings = Settings()

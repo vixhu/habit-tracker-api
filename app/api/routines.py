@@ -1,21 +1,27 @@
+from fastapi import APIRouter, Depends, Query
 
-from fastapi import APIRouter, Depends
-from typing import List
-from app.dependencies import get_current_user
-from app.database.db import Database
-from app.dependencies import get_db
-from app.schemas.routines import RoutineCreate, RoutineOut
+from app.schemas.routines import RoutineCreate
+from app.services.routine_service import RoutineService, get_routine_service
+from app.services.token_service import get_bearer_token
+
 
 router = APIRouter(prefix="/routines", tags=["Routines API"])
 
+
 @router.get("/")
-async def list_routines(user_id: int = Depends(get_current_user), db: Database = Depends(get_db)):
-    results = await db.execute("SELECT * FROM routines WHERE user_id = ?", [user_id])
-    return results
+async def get_all_routines(
+    page: int | None = Query(default=None, ge=1),
+    limit: int | None = Query(default=None, ge=1, le=100),
+    token: str = Depends(get_bearer_token),
+    routine_service: RoutineService = Depends(get_routine_service),
+):
+    return await routine_service.get_all_routines(token, page=page, limit=limit)
+
 
 @router.post("/")
-async def create_routine(routine_in: RoutineCreate, user_id: int = Depends(get_current_user), db: Database = Depends(get_db)):
-    query = "INSERT INTO routines (user_id, name, habit_ids) VALUES (?, ?, ?) RETURNING *"
-    results = await db.execute(query, [user_id, routine_in.name, routine_in.habit_ids])
-    return results[0]
-
+async def create_routine(
+    routine_data: RoutineCreate,
+    token: str = Depends(get_bearer_token),
+    routine_service: RoutineService = Depends(get_routine_service),
+):
+    return await routine_service.create_routine(routine_data, token)

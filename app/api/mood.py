@@ -1,19 +1,17 @@
-
 from fastapi import APIRouter, Depends
-from app.dependencies import get_current_user
-from app.database.db import Database
-from app.dependencies import get_db
+
 from app.schemas.mood_logs import MoodLogCreate
+from app.services.mood_service import MoodService, get_mood_service
+from app.services.token_service import get_bearer_token
+
 
 router = APIRouter(prefix="/mood", tags=["Mood API"])
 
-@router.post("/")
-async def log_mood(mood_in: MoodLogCreate, user_id: int = Depends(get_current_user), db: Database = Depends(get_db)):
-    existing = await db.execute("SELECT id FROM mood_logs WHERE user_id = ? AND log_date = ?", [user_id, mood_in.log_date])
-    if existing:
-        res = await db.execute("UPDATE mood_logs SET mood = ?, energy = ? WHERE id = ? RETURNING *", [mood_in.mood, mood_in.energy, existing[0]["id"]])
-        return res[0]
-    else:
-        res = await db.execute("INSERT INTO mood_logs (user_id, log_date, mood, energy) VALUES (?, ?, ?, ?) RETURNING *", [user_id, mood_in.log_date, mood_in.mood, mood_in.energy])
-        return res[0]
 
+@router.post("/")
+async def log_mood(
+    mood_data: MoodLogCreate,
+    token: str = Depends(get_bearer_token),
+    mood_service: MoodService = Depends(get_mood_service),
+):
+    return await mood_service.log_mood(mood_data, token)

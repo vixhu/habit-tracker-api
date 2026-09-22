@@ -1,19 +1,24 @@
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
-from fastapi.security import OAuth2PasswordBearer
-from app.api.auth import router as auth_router
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import JSONResponse
+
+from app.api import analytics, auth, dashboard, habits, mood, routines
+from app.config import settings
+
 
 app = FastAPI(
-    title="Habit Tracker",
-    description="Habit Tracker APIs",
+    title="Habits APIs",
+    description="Backend Service API for the Habits Application",
     version="1.0.0",
-    root_path="",
-    docs_url="/",
-    openapi_url="/openapi.json"
+    docs_url="/" if settings.docs_enabled else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if settings.docs_enabled else None,
+    redirect_slashes=False,
 )
-
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
 
 origins = [
     "http://localhost:5173",
@@ -23,14 +28,56 @@ origins = [
     "https://habits.vichu.xyz",
 ]
 
+if settings.cors_origins:
+    for origin in settings.cors_origins.split(","):
+        cleaned = origin.strip()
+        if cleaned and cleaned not in origins:
+            origins.append(cleaned)
+
+origin_regex = (
+    r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$|"
+    r"^https://habits.*\.pages\.dev$"
+)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_origin_regex=r"https://habits.*\.pages\.dev",
+    allow_origin_regex=origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+def _cors_headers_for_request(request):
+    origin = request.headers.get("origin")
+    if not origin:
+        return {}
+    if origin in origins or origin.endswith(".pages.dev"):
+        return {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Credentials": "true",
+        }
+    return {}
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request, exc):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail},
+        headers=_cors_headers_for_request(request),
+    )
+
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request, exc):
+    logging.exception("Unhandled server error")
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error"},
+        headers=_cors_headers_for_request(request),
+    )
 
 
 def custom_openapi():
@@ -38,22 +85,37 @@ def custom_openapi():
         return app.openapi_schema
 
     openapi_schema = get_openapi(
-        title="Habit Tracker",
+        title="Habits APIs",
         version="1.0.0",
-        description="Habit Tracker APIs",
+        description="Backend Service API for the Habits Application",
         routes=app.routes,
     )
 
     openapi_schema.setdefault("components", {})
-    openapi_schema["components"].setdefault("securitySchemes", {})
-    openapi_schema["components"]["securitySchemes"]["BearerAuth"] = {
-        "type": "http",
-        "scheme": "bearer",
+    openapi_schema["components"]["securitySchemes"] = {
+        "BearerAuth": {
+            "type": "http",
+            "scheme": "bearer",
+        }
     }
 
-    for path in openapi_schema.get("paths", {}):
-        for method in openapi_schema["paths"][path]:
-            openapi_schema["paths"][path][method]["security"] = [{"BearerAuth": []}]
+    public_paths = {
+        "/",
+        "/health",
+        "/auth/login",
+        "/auth/register",
+        "/auth/verify-email",
+        "/auth/check-username/{username}",
+        "/auth/check-email/{email}",
+    }
+    for path, operations in openapi_schema["paths"].items():
+        for method, operation in operations.items():
+            if not isinstance(operation, dict):
+                continue
+            if path in public_paths:
+                operation["security"] = []
+            else:
+                operation["security"] = [{"BearerAuth": []}]
 
     app.openapi_schema = openapi_schema
     return app.openapi_schema
@@ -61,15 +123,21 @@ def custom_openapi():
 
 app.openapi = custom_openapi
 
-from app.api.habits import router as habits_router
-from app.api.dashboard import router as dashboard_router
-from app.api.analytics import router as analytics_router
-from app.api.routines import router as routines_router
-from app.api.mood import router as mood_router
 
-app.include_router(auth_router)
-app.include_router(habits_router)
-app.include_router(dashboard_router)
-app.include_router(analytics_router)
-app.include_router(routines_router)
-app.include_router(mood_router)
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+if not settings.docs_enabled:
+    @app.get("/")
+    def root():
+        return {"status": "ok"}
+
+
+app.include_router(auth.router)
+app.include_router(habits.router)
+app.include_router(dashboard.router)
+app.include_router(analytics.router)
+app.include_router(routines.router)
+app.include_router(mood.router)
