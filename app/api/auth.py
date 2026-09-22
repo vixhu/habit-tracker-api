@@ -3,8 +3,18 @@ from html import escape
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
 
-from app.schemas.users import UserCreate, UserLogin, VerifyEmailRequest
+from app.schemas.users import (
+    ForgotPasswordRequest,
+    MeOut,
+    RefreshRequest,
+    ResendOtpRequest,
+    ResetPasswordRequest,
+    UserCreate,
+    UserLogin,
+    VerifyEmailRequest,
+)
 from app.services.auth_service import AuthService, get_auth_service
+from app.services.token_service import get_bearer_token
 from app.services.validation_service import ValidationService, get_validation_service
 
 
@@ -93,3 +103,48 @@ async def login(
     auth_service: AuthService = Depends(get_auth_service),
 ):
     return await auth_service.login(credentials.email, credentials.password)
+
+
+@router.post("/resend-otp")
+async def resend_otp(
+    request: ResendOtpRequest,
+    auth_service: AuthService = Depends(get_auth_service),
+):
+    return await auth_service.resend_otp(request)
+
+
+@router.post("/refresh")
+async def refresh(
+    request: RefreshRequest,
+    auth_service: AuthService = Depends(get_auth_service),
+):
+    return await auth_service.refresh(request.refresh_token)
+
+
+@router.post("/logout")
+async def logout(auth_service: AuthService = Depends(get_auth_service)):
+    return await auth_service.logout()
+
+
+@router.post("/forgot-password")
+async def forgot_password(
+    request: ForgotPasswordRequest,
+    auth_service: AuthService = Depends(get_auth_service),
+):
+    return await auth_service.forgot_password(request)
+
+
+@router.post("/reset-password")
+async def reset_password(
+    request: ResetPasswordRequest,
+    auth_service: AuthService = Depends(get_auth_service),
+):
+    return await auth_service.reset_password(request)
+
+
+@router.get("/me", response_model=MeOut)
+async def me(
+    token: str = Depends(get_bearer_token),
+    auth_service: AuthService = Depends(get_auth_service),
+):
+    return await auth_service.me(token)
