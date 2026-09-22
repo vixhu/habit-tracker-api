@@ -1,4 +1,5 @@
 import logging
+from urllib.parse import quote
 
 import resend
 
@@ -23,7 +24,12 @@ def format_from_address(from_address: str, from_name: str | None = None) -> str:
 class EmailService:
     async def send_otp(self, email: str, otp_code: str, token: str):
         resend.api_key = settings.resend_api_key
-        verification_link = f"http://localhost:3000/verify?token={token}&code={otp_code}"
+        base_url = settings.api_base_url.rstrip("/")
+        verification_link = (
+            f"{base_url}/auth/verify-email"
+            f"?token={quote(token, safe='')}"
+            f"&otp_code={quote(otp_code, safe='')}"
+        )
         html_content = f"""
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">
             <h2 style="color: #6a1b9a;">Welcome to habit tracker</h2>

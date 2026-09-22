@@ -1,3 +1,4 @@
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +16,10 @@ class Settings(BaseSettings):
     resend_api_key: str
     email_from_address: str = "habits@vichu.xyz"
     email_from_name: str = "habit tracker"
+    api_base_url: str = Field(
+        default="https://habits-api.vichu.xyz",
+        validation_alias=AliasChoices("NEXT_PUBLIC_API_URL", "API_BASE_URL"),
+    )
     docs_enabled: bool = True
     cors_origins: str | None = None
 

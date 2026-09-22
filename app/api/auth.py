@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends
+from html import escape
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import HTMLResponse
 
 from app.schemas.users import UserCreate, UserLogin, VerifyEmailRequest
 from app.services.auth_service import AuthService, get_auth_service
@@ -30,6 +33,50 @@ async def register(
     auth_service: AuthService = Depends(get_auth_service),
 ):
     return await auth_service.register_user(user_create)
+
+
+def _verification_page(success: bool, message: str) -> str:
+    title = "Email verified" if success else "Verification failed"
+    color = "#4a148c" if success else "#b71c1c"
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+</head>
+<body style="font-family: sans-serif; background: #faf7fc; color: #333; margin: 0;">
+  <main style="max-width: 480px; margin: 64px auto; padding: 32px; background: white; border-radius: 12px;">
+    <h1 style="color: {color}; font-size: 24px;">{escape(title)}</h1>
+    <p>{escape(message)}</p>
+  </main>
+</body>
+</html>"""
+
+
+@router.get("/verify-email", response_class=HTMLResponse)
+async def verify_email_from_link(
+    token: str,
+    otp_code: str | None = None,
+    code: str | None = None,
+    auth_service: AuthService = Depends(get_auth_service),
+):
+    resolved_code = (otp_code or code or "").strip()
+    if not resolved_code:
+        return HTMLResponse(
+            _verification_page(False, "This verification link is missing a code."),
+            status_code=400,
+        )
+    try:
+        await auth_service.verify_email(
+            VerifyEmailRequest(token=token, otp_code=resolved_code)
+        )
+    except HTTPException as exc:
+        detail = exc.detail if isinstance(exc.detail, str) else "Verification failed"
+        return HTMLResponse(_verification_page(False, detail), status_code=exc.status_code)
+    return HTMLResponse(
+        _verification_page(True, "Your email is verified. You can close this page and sign in.")
+    )
 
 
 @router.post("/verify-email")
