@@ -20,6 +20,7 @@ class Settings(BaseSettings):
         default="https://habits-api.vichu.xyz",
         validation_alias=AliasChoices("NEXT_PUBLIC_API_URL", "API_BASE_URL"),
     )
+    app_base_url: str = "https://habits.vichu.xyz"
     docs_enabled: bool = True
     cors_origins: str | None = None
 
