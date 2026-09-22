@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
 from fastapi import Depends, HTTPException
 
@@ -101,14 +101,14 @@ class HabitService:
                 habit_data.journal_prompt,
                 habit_data.sort_order,
                 habit_data.routine_id,
-                habit_data.start_date,
+                habit_data.start_date or date.today().isoformat(),
                 habit_data.end_date,
-                habit_data.reminder_enabled,
+                int(bool(habit_data.reminder_enabled)),
                 habit_data.reminder_time,
                 habit_data.icon,
                 habit_data.color,
-                True,
-                False,
+                1,
+                0,
                 user["id"],
                 user["id"],
             ],
@@ -128,6 +128,10 @@ class HabitService:
             raise HTTPException(status_code=404, detail="Habit not found")
 
         update_data = habit_data.model_dump(exclude_unset=True)
+        if "start_date" in update_data and not update_data["start_date"]:
+            update_data.pop("start_date")
+        if "reminder_enabled" in update_data:
+            update_data["reminder_enabled"] = int(bool(update_data["reminder_enabled"]))
         if not update_data:
             return {"message": "Habit updated successfully"}
 
