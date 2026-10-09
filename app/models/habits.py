@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Date, DateTime, Integer, String
+from sqlalchemy import Boolean, Column, Date, DateTime, Enum, Integer, String
 from database import Base
 
 
@@ -11,10 +11,10 @@ class Habit(Base):
     description = Column(String(255), nullable=True)
     start_date = Column(Date, nullable=False)
     end_date = Column(Date, nullable=True)
-    frequency_type = Column(String(10), nullable = False, default = "daily")
+    frequency_type = Column(Enum("daily", "weekly", "monthly"), nullable=False, default="daily")
     frequency_value = Column(Integer, nullable = False, default = 1)
     target_value = Column(Integer, nullable=False, default=1)
-    target_unit = Column(String(10), nullable=False, default="count")
+    target_unit = Column(Enum("count", "minutes", "hours"), nullable=False, default="count")
 
     is_active = Column(Boolean, nullable=False, default=True)
     is_archived = Column(Boolean, nullable=False, default=False)

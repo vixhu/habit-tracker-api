@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Date, DateTime, Integer, Numeric, String
+from sqlalchemy import Column, Date, DateTime, Enum, Integer, Numeric, String
 from database import Base
 
 
@@ -15,7 +15,7 @@ class HabitCompletion(Base):
     value = Column(Numeric(10,2), nullable=False, default=None)
     notes = Column(String(1000), nullable=True)
 
-    source = Column(String(30), nullable=False, default="manual")
+    source = Column(Enum("manual", "reminder"), nullable=False, default="manual")
 
     created_at = Column(DateTime, nullable=False)
     created_by = Column(Integer, nullable=False)

@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, Boolean, Column, DateTime, Integer, String
+from sqlalchemy import BigInteger, Boolean, Column, DateTime, Enum, Integer, String
 from database import Base
 
 
@@ -9,7 +9,7 @@ class Plan(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String(50), nullable=False)
     slug = Column(String(50), nullable=False, unique=True)
-    billing_interval = Column(String(10), nullable=False)
+    billing_interval = Column(Enum("month", "year", name="ck_plans_billing_interval", native_enum=False), nullable=False)
     amount = Column(BigInteger, nullable=False)
     currency = Column(String(3), nullable=False)
     is_active = Column(Boolean, nullable=False, default=True)

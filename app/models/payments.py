@@ -1,5 +1,4 @@
-from sqlalchemy import BigInteger, Column, DateTime, Integer, String
-
+from sqlalchemy import BigInteger, Column, DateTime, Enum, Integer, String
 from database import Base
 
 
@@ -17,7 +16,7 @@ class Payment(Base):
     amount = Column(BigInteger, nullable=False)
     currency = Column(String(3), nullable=False)
 
-    status = Column(String(20), nullable=False)
+    status = Column(Enum("pending", "succeeded", "failed"), nullable=False)
     paid_at = Column(DateTime(timezone=True), nullable=True)
 
     created_at = Column(DateTime(timezone=True), nullable=False)

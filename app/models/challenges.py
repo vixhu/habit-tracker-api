@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, Integer,String, Boolean
+from sqlalchemy import Boolean, Column, DateTime, Enum, Integer, String
 from database import Base
 
 class Challenge(Base):
@@ -11,7 +11,7 @@ class Challenge(Base):
     description = Column(String(500), nullable = True)
     image_url = Column(String(50), nullable = False)
     
-    challenge_type = Column(String(20), nullable=False)
+    challenge_type = Column(Enum("personal", "private", "public"), nullable=False)
 
     start_date = Column(DateTime(timezone=True), nullable=False)
     end_date = Column(DateTime(timezone=True), nullable=False)

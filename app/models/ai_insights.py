@@ -1,4 +1,4 @@
-from sqlalchemy import Column, JSON, DateTime, Integer,String, Boolean
+from sqlalchemy import JSON, Boolean, Column, DateTime, Enum, Integer, String
 from database import Base
 
 class AIInsight(Base):
@@ -8,7 +8,7 @@ class AIInsight(Base):
     user_id = Column(Integer, nullable = False)
     habit_id = Column(Integer, nullable = False)
     
-    insight_type = Column(String(50), nullable = False)
+    insight_type = Column(Enum("streak", "trend", "suggestion", name="ck_ai_insights_insight_type", native_enum=False), nullable=False)
     title = Column(String(255), nullable = False)
     content = Column(String(1000), nullable = False)
 

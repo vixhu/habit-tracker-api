@@ -1,5 +1,4 @@
-from sqlalchemy import Column, DateTime, Integer,String
-
+from sqlalchemy import Column, DateTime, Enum, Integer
 from database import Base
 
 class ChallengeMember(Base):
@@ -8,7 +7,7 @@ class ChallengeMember(Base):
     id = Column(Integer, primary_key = True, autoincrement = True)
     user_id = Column(Integer, nullable = False)
     challenge_id = Column(Integer, nullable = False)
-    status = Column(String(20), nullable = False)
+    status = Column(Enum("invited", "joined", "left"), nullable=False)
     joined_at = Column(DateTime(timezone=True), nullable=False)
     completed_at = Column(DateTime(timezone=True), nullable=True)
 

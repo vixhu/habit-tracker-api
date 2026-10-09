@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, DateTime, Integer, String, SmallInteger
+from sqlalchemy import Boolean, Column, DateTime, Enum, Integer, SmallInteger, String
 from database import Base
 
 class HabitReminder(Base):
@@ -11,7 +11,7 @@ class HabitReminder(Base):
     reminder_time = Column(DateTime, nullable = False)
     days_of_the_week = Column(SmallInteger[7], nullable = False)
 
-    notification_type = Column(String(20), nullable = False, default = "push")
+    notification_type = Column(Enum("push", "email", name="ck_habit_reminders_notification_type", native_enum=False), nullable=False, default="push")
 
     is_enabled = Column(Boolean, nullable = False, default = True)
 

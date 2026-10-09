@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, Integer, String, JSON
+from sqlalchemy import JSON, Column, DateTime, Enum, Integer, String
 from database import Base
 
 class HabitEvent(Base):
@@ -11,7 +11,7 @@ class HabitEvent(Base):
     event_name = Column(String(20), nullable = False)
     event_date = Column(DateTime, nullable = False)
 
-    event_type = Column(String(20), nullable = False)
+    event_type = Column(Enum("completed", "missed", "skipped"), nullable=False)
     event_data = Column(JSON, nullable = False)
 
     created_at = Column(DateTime, nullable = False)

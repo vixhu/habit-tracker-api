@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, DateTime, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, Enum, Integer, String
 
 from database import Base
 
@@ -8,9 +8,9 @@ class UserSetting(Base):
 
     id = Column(Integer, primary_key=True, nullable=False, autoincrement=True)
     user_id = Column(Integer, unique=True, nullable=False)
-    theme = Column(String(20), nullable=False, default="system")
+    theme = Column(Enum("system", "light", "dark"), nullable=False, default="system")
     language = Column(String(10), nullable=False, default="en")
-    time_format = Column(String(10), nullable=False, default="12h")
+    time_format = Column(Enum("12h", "24h"), nullable=False, default="12h")
     date_format = Column(String(30), nullable=False, default="DD/MM/YYYY")
 
     notifications_enabled = Column(Boolean, nullable=False, default=True)

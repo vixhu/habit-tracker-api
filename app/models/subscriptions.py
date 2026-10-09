@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, DateTime, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, Enum, Integer, String
 from database import Base
 
 
@@ -13,7 +13,7 @@ class Subscription(Base):
     provider_subscription_id = Column(String(255), nullable=False)
 
     plan_id = Column(Integer, nullable=False)
-    status = Column(String(20), nullable=False)
+    status = Column(Enum("trialing", "active", "past_due", "canceled", "incomplete"), nullable=False)
     cancel_at_period_end = Column(Boolean, nullable=False, default=False)
 
     started_at = Column(DateTime(timezone=True), nullable=False)

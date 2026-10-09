@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, Enum, ForeignKey, Integer, String
 
 from database import Base
 
@@ -11,9 +11,9 @@ class HabitTemplate(Base):
     description = Column(String(255), nullable = True)
 
     category_id = Column(Integer, ForeignKey("habit_categories.id"), nullable=False)
-    default_frequency_type = Column(String(10), nullable = False, default="daily")
+    default_frequency_type = Column(Enum("daily", "weekly", "monthly", name="ck_habit_template_frequency_type", native_enum=False), nullable=False, default="daily")
     default_target_value = Column(Integer, nullable = False, default=1)
-    default_unit = Column(String(20), nullable = False, default="count")
+    default_unit = Column(Enum("count", "minutes", "hours", name="ck_habit_template_unit", native_enum=False), nullable=False, default="count")
     
     is_active = Column(Boolean, nullable = False, default=True)
 
