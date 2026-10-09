@@ -1,3 +1,5 @@
+from fastapi import Depends
+from database import get_db
 from fastapi import HTTPException
 from app.models.users import User
 from sqlalchemy.orm import Session
@@ -18,3 +20,7 @@ class ValidationService:
             raise HTTPException(status_code=400, detail="Email already exists")
         return False
 
+
+
+def get_validation_service(db : Session = Depends(get_db)) -> ValidationService:
+    return ValidationService(db)

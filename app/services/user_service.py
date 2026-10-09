@@ -1,5 +1,8 @@
+from app.services.validation_service import get_validation_service
+from app.services.password_service import get_password_service
+from database import get_db
+from fastapi import Depends
 from fastapi import HTTPException
-
 from app.models.users import User
 from app.services.password_service import PasswordService
 from app.services.validation_service import ValidationService
@@ -7,7 +10,11 @@ from app.schemas.users import UserCreate, UserUpdate
 from sqlalchemy.orm import Session
 
 class UserService:
-    def __init__(self, db:Session, validation_service:ValidationService, password_service:PasswordService):
+    def __init__(self, 
+        db:Session, 
+        validation_service:ValidationService, 
+        password_service:PasswordService):
+
         self.db = db
         self.validation_service = validation_service
         self.password_service = password_service
@@ -47,3 +54,8 @@ class UserService:
         self.db.commit()
         return user
         
+
+def get_user_service(db: Session = Depends(get_db)) -> UserService:
+    validation_service = get_validation_service(db)
+    password_service = get_password_service(db)
+    return UserService(db, validation_service, password_service)
