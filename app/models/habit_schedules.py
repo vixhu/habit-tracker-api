@@ -7,7 +7,7 @@ class HabitSchedule(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     habit_id = Column(Integer, nullable=False)
-    day_of_week = Column(SmallInteger, nullable=False)
+    day_of_week = Column(SmallInteger[7], nullable=False)
     target_time = Column(Time, nullable=True)
 
     created_at = Column(DateTime, nullable=False)

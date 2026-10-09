@@ -9,7 +9,7 @@ class HabitMiss(Base):
     habit_id = Column(Integer, nullable = False)
 
     missed_at = Column(DateTime, nullable=False)
-    notes = Column(String(1000), nullable=True)
+    reason = Column(String(1000), nullable=True)
 
     created_at = Column(DateTime, nullable=False)
     created_by = Column(Integer, nullable=False)
