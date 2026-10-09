@@ -1,26 +1,27 @@
 from database import Base
-from sqlalchemy import Column, Integer, String, DateTime, Boolean
+from sqlalchemy import Column, INTEGER, DATETIME, BOOLEAN, VARCHAR, UNIQUE
 
 class User(Base):
     __tablename__ = "users"
 
-    id = Column(Integer, primary_key = True, nullable = False, autoincrement = True)
-    email = Column(String(255), unique = True, nullable = False)
-    password = Column(String(255), nullable = True)
-    first_name = Column(String(50), nullable = False)
-    last_name = Column(String(50), nullable = False)
-    avatar_url = Column(String(500), nullable = True)
-    timezone = Column(String(255), nullable = False)
-    last_login_at = Column(DateTime, nullable = False)
-    is_admin = Column(Boolean, nullable = False, Default = False)
-    is_email_verified = Column(Boolean, nullable = True, Default = False)
-    is_active = Column(Boolean, nullable = False, Default = True)
-    created_at = Column(DateTime, nullable = False)
-    created_by = Column(Integer, nullable = False)
-    updated_at = Column(DateTime, nullable = False)
-    updated_by = Columnn(Integer, nullable = False)
-    deleted_at = Column(DateTime, nullable = False, Default = None)
-    deleted_by = Column(Integer, nullable = False, Default = None)
+    id = Column(INTEGER, PRIMARY_KEY = True, NULLABLE = False, AUTOINCREMENT = True)
+    email = Column(VARCHAR(255), UNIQUE = True, NULLABLE = False)
+    password = Column(VARCHAR(255), NULLABLE = True)
+    first_name = Column(VARCHAR(50), NULLABLE = False)
+    last_name = Column(VARCHAR(50), NULLABLE = False)
+    avatar_url = Column(VARCHAR(500), NULLABLE = True)
+    timezone = Column(VARCHAR(255), NULLABLE = False)
+    last_login_at = Column(DATETIME, NULLABLE = False)
+    is_admin = Column(BOOLEAN, NULLABLE = False, DEFAULT = False)
+    is_email_verified = Column(BOOLEAN, NULLABLE = True, DEFAULT = False)
+    is_active = Column(BOOLEAN, NULLABLE = False, DEFAULT = True)
+
+    created_at = Column(DATETIME, NULLABLE = False)
+    created_by = Column(INTEGER, NULLABLE = False)
+    updated_at = Column(DATETIME, NULLABLE = False)
+    updated_by = Column(INTEGER, NULLABLE = False)
+    deleted_at = Column(DATETIME, NULLABLE = True, DEFAULT = None)
+    deleted_by = Column(INTEGER, NULLABLE = True, DEFAULT = None)
 
     
   
