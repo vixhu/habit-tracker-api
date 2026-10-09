@@ -1,28 +1,26 @@
+from sqlalchemy import Boolean, Column, Date, DateTime, Integer, String
 from database import Base
 
 
 class Habit(Base):
     __tablename__ = "habits"
 
-    id = Column(INTEGER, AUTOINCREMENT = True, NULLABLE = False)
-    user_id = Column(INTEGER, NULLABLE = False)
-    title = Column(VARCHAR(255), NULLABLE = False)
-    description = Column(VARCHAR(255), NULLABLE = True, DEFAULT = None)
-    start_date = Column(DATETIME, NULLABLE = False)
-    end_date = Column(DATETIME, NULLABLE = True, DEFAULT = None)
-    frequency_type = Column(VARCHAR(20), NULLABLE = False, DEFAULT = "daily")
-    frequency_value = Column(INTEGER, NULLABLE = False, DEFAULT = 1)
-    target_value = Column(INTEGER, NULLABLE = False, DEFAULT = 1)
-    target_unit = Column(VARCHAR(20), NULLABLE = False, DEFAULT = "count")
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, nullable=False)
+    title = Column(String(255), nullable=False)
+    description = Column(String(255), nullable=True)
+    start_date = Column(Date, nullable=False)
+    end_date = Column(Date, nullable=True)
+    frequency_type = Column(String(10), nullable = False, default = "daily")
+    frequency_value = Column(Integer, nullable = False, default = 1)
+    target_value = Column(Integer, nullable=False, default=1)
+    target_unit = Column(String(10), nullable=False, default="count")
 
-    is_active = Column(BOOLEAN, NULLABLE = False, DEFAULT = True)
-    is_archived = Column(BOOLEAN, NULLABLE = False, DEFAULT = False)
-    is_completed = Column(BOOLEAN, NULLABLE = False, DEFAULT = False)
-    
+    is_active = Column(Boolean, nullable=False, default=True)
+    is_archived = Column(Boolean, nullable=False, default=False)
+    is_completed = Column(Boolean, nullable=False, default=False)
 
-    created_at = Column(DATETIME, NULLABLE = False)
-    created_by = Column(INTEGER, NULLABLE = False)
-    updated_at = Column(DATETIME, NULLABLE = False)
-    updated_by = Column(INTEGER, NULLABLE = False)
-
-    
+    created_at = Column(DateTime, nullable=False)
+    created_by = Column(Integer, nullable=False)
+    updated_at = Column(DateTime, nullable=False)
+    updated_by = Column(Integer, nullable=False)

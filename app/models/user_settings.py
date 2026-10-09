@@ -1,24 +1,25 @@
+from sqlalchemy import Boolean, Column, DateTime, Integer, String
+
 from database import Base
-from sqlalchemy import Column, INTEGER, DATETIME, BOOLEAN, VARCHAR, UNIQUE
 
 
 class UserSetting(Base):
     __tablename__ = "user_settings"
 
-    id = Column(INTEGER, PRIMARY_KEY = True, NULLABLE = False, AUTOINCREMENT = True)
-    user_id = Colum(INTEGER, UNIQUE = True, NULLABLE = False)
-    theme = Column(VARCHAR(20), NULLABLE = False, DEFAULT = "system")
-    language = Column(VARCHAR(10), NULLABLE = False, DEFAULT = "en")
-    time_format = Column(VARCHAR(10), NULLABLE = False, DEFAULT = "12h")
-    date_format = Column(VARCHAR(30), NULLABLE = False, DEFAULT = "DD/MM/YYYY")
-    
-    notifications_enabled = Column(BOOLEAN, NULLABLE = False, DEFAULT = True)
-    push_notifications = Column(BOOLEAN, NULLABLE = False, DEFAULT = True)
-    email_notifications = Column(BOOLEAN, NULLABLE = False, DEFAULT = True)
-    
-    first_day_of_week = Column(INTEGER, NULLABLE = False, DEFAULT = 0)
+    id = Column(Integer, primary_key=True, nullable=False, autoincrement=True)
+    user_id = Column(Integer, unique=True, nullable=False)
+    theme = Column(String(20), nullable=False, default="system")
+    language = Column(String(10), nullable=False, default="en")
+    time_format = Column(String(10), nullable=False, default="12h")
+    date_format = Column(String(30), nullable=False, default="DD/MM/YYYY")
 
-    created_at = Column(DATETIME, NULLABLE = False)
-    created_by = Column(INTEGER, NULLABLE = False)
-    updated_at = Column(DATETIME, NULLABLE = False)
-    updated_by = Column(INTEGER, NULLABLE = False)
+    notifications_enabled = Column(Boolean, nullable=False, default=True)
+    push_notifications = Column(Boolean, nullable=False, default=True)
+    email_notifications = Column(Boolean, nullable=False, default=True)
+
+    first_day_of_week = Column(Integer, nullable=False, default=0)
+
+    created_at = Column(DateTime, nullable=False)
+    created_by = Column(Integer, nullable=False)
+    updated_at = Column(DateTime, nullable=False)
+    updated_by = Column(Integer, nullable=False)
