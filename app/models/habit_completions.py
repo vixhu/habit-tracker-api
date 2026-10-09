@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, Integer, String, Numeric
+from sqlalchemy import Column, Date, DateTime, Integer, Numeric, String
 from database import Base
 
 
@@ -6,9 +6,10 @@ class HabitCompletion(Base):
     __tablename__ = "habit_completions"
 
     id = Column(Integer, autoincrement=True, primary_key=True)
-    habit_id = Column(Integer, nullable=False)
     user_id = Column(Integer, nullable=False)
-
+    habit_id = Column(Integer, nullable=False)
+    
+    completion_date = Column(Date, nullable=False)
     completed_at = Column(DateTime, nullable=False)
 
     value = Column(Numeric(10,2), nullable=False, default=None)
