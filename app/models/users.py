@@ -2,7 +2,7 @@ from database import Base
 from sqlalchemy import Column, Integer, String, DateTime, Boolean
 
 class User(Base):
-    __tablename__ == "users"
+    __tablename__ = "users"
 
     id = Column(Integer, primary_key = True, nullable = False, autoincrement = True)
     email = Column(String(255), unique = True, nullable = False)
