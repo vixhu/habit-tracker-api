@@ -11,9 +11,8 @@ class Subscription(Base):
     provider = Column(String(50), nullable=False)
     provider_customer_id = Column(String(255), nullable=False)
     provider_subscription_id = Column(String(255), nullable=False)
-    provider_price_id = Column(String(255), nullable=True)
 
-    plan = Column(String(50), nullable=False)
+    plan_id = Column(Integer, nullable=False)
     status = Column(String(20), nullable=False)
     cancel_at_period_end = Column(Boolean, nullable=False, default=False)
 
