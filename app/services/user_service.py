@@ -1,3 +1,5 @@
+from app.services.token_service import TokenService
+from app.services.token_service import get_token_service
 from app.services.validation_service import get_validation_service
 from app.services.password_service import get_password_service
 from database import get_db
@@ -13,11 +15,13 @@ class UserService:
     def __init__(self, 
         db:Session, 
         validation_service:ValidationService, 
-        password_service:PasswordService):
+        password_service:PasswordService,
+        token_service:TokenService):
 
         self.db = db
         self.validation_service = validation_service
         self.password_service = password_service
+        self.token_service = token_service
 
     
     def register_user(self, user_create : UserCreate):
@@ -35,10 +39,10 @@ class UserService:
         self.db.commit()
         return new_user
 
-    def update_user(self, user_update : UserUpdate):
-        user = self.db.query(User).filter(User.id == user_update.id).first()
-        if user is None:
-            raise HTTPException(status_code=404, detail="User not found")
+    def update_profile(self, user_update : UserUpdate, token):
+        user = self.get_user_from_token(token)
+        if user.id != user_update.id:
+            raise HTTPException(status_code=403, detail="You are not authorized to update this user")
 
         if user.username != user_update.username:
             self.validation_service.check_if_username_exists(user_update.username)
@@ -53,9 +57,64 @@ class UserService:
         user.timezone = user_update.timezone
         self.db.commit()
         return user
-        
 
-def get_user_service(db: Session = Depends(get_db)) -> UserService:
-    validation_service = get_validation_service(db)
-    password_service = get_password_service(db)
-    return UserService(db, validation_service, password_service)
+    def get_profile(self, username : str):
+        user = self.db.query(User).filter(User.username == username).first()
+        if user is None:
+            raise HTTPException(status_code=404, detail="User not found")
+        return user
+        
+    def get_user_from_token(self, token):
+        user = self.token_service.verify_access_token(token)
+        if user is None:
+            raise HTTPException(status_code=404, detail="User not found")
+        return user
+        
+    def update_email(self, email : str, token):
+        user = self.get_user_from_token(token)
+        if user.email != email:
+            self.validation_service.check_if_email_exists(email)
+            user.email = email
+            self.db.commit()
+            return{
+                "status": "success",
+                "message": "Email updated successfully"
+            }
+        else:
+            return{
+                "status": "success",
+                "message": "Email is already the same"
+            }
+
+    def update_avatar(self, avatar_url, token):
+        user = self.get_user_from_token(token)
+        user.avatar_url = avatar_url
+        self.db.commit()
+        return{
+            "status": "success",
+            "message": "Avatar updated successfully"
+        }
+
+    def update_timezone(self, timezone, token):
+        user = self.get_user_from_token(token)
+        user.timezone = timezone
+        self.db.commit()
+        return{
+            "status": "success",
+            "message": "Timezone updated successfully"
+        }
+
+
+
+
+
+
+
+
+
+
+def get_user_service(db: Session = Depends(get_db),
+    validation_service = Depends(get_validation_service),
+    password_service = Depends(get_password_service),
+    token_service = Depends(get_token_service)) -> UserService:
+    return UserService(db, validation_service, password_service, token_service)
