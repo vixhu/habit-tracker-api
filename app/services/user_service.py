@@ -1,3 +1,4 @@
+from app.models.habits import Habit
 from datetime import timezone
 from datetime import datetime
 from app.services.token_service import TokenService
@@ -39,7 +40,10 @@ class UserService:
         )
         self.db.add(new_user)
         self.db.commit()
-        return new_user
+        return {
+            "status" : "success",
+            "message" : "User registered successfully"
+        }
 
     def update_profile(self, user_update : UserUpdate, token):
         user = self.get_user_from_token(token)
@@ -48,20 +52,35 @@ class UserService:
 
         if user.username != user_update.username:
             self.validation_service.check_if_username_exists(user_update.username)
-        if user.email != user_update.email:
-            self.validation_service.check_if_email_exists(user_update.email)
 
         user.username = user_update.username
-        user.email = user_update.email
         user.first_name = user_update.first_name
         user.last_name = user_update.last_name
-        user.avatar_url = user_update.avatar_url
-        user.timezone = user_update.timezone
         user.updated_at = datetime.now(timezone.utc)
         user.updated_by = user.id
         self.db.commit()
-        return user
+        return {
+            "status" : "success",
+            "message" : "Profile updated successfully"
+        }
 
+    def get_public_profile(self, username : str):
+        user = self.db.query(User).filter(User.username == username).first()
+        if user is None:
+            raise HTTPException(status_code=404, detail="User not found")
+
+        habits = self.db.query(Habit).filter(
+            Habit.user_id == user.id,
+            Habit.is_active == True,
+            Habit.is_public == True,
+            Habit.is_archived == False
+            ).all()
+        
+        return {
+            "user" : user,
+            "habits" : habits
+        }
+    
     def get_profile(self, username : str):
         user = self.db.query(User).filter(User.username == username).first()
         if user is None:

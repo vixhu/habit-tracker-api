@@ -8,8 +8,5 @@ class UserCreate(BaseModel):
 class UserUpdate(BaseModel):
     id : int
     username : str
-    email : str
     first_name : str
     last_name : str
-    avatar_url : str
-    timezone : str
