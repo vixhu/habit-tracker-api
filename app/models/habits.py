@@ -1,7 +1,6 @@
 from sqlalchemy import Boolean, Column, Date, DateTime, Enum, Integer, String
 from database import Base
 
-
 class Habit(Base):
     __tablename__ = "habits"
 
@@ -17,6 +16,7 @@ class Habit(Base):
     target_unit = Column(Enum("count", "minutes", "hours"), nullable=False, default="count")
 
     is_active = Column(Boolean, nullable=False, default=True)
+    is_public = Column(Boolean, nullable=False, default=False)
     is_archived = Column(Boolean, nullable=False, default=False)
     is_completed = Column(Boolean, nullable=False, default=False)
 
