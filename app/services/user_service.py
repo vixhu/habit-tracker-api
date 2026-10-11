@@ -1,3 +1,5 @@
+from datetime import timezone
+from datetime import datetime
 from app.services.token_service import TokenService
 from app.services.token_service import get_token_service
 from app.services.validation_service import get_validation_service
@@ -55,6 +57,8 @@ class UserService:
         user.last_name = user_update.last_name
         user.avatar_url = user_update.avatar_url
         user.timezone = user_update.timezone
+        user.updated_at = datetime.now(timezone.utc)
+        user.updated_by = user.id
         self.db.commit()
         return user
 
@@ -89,6 +93,8 @@ class UserService:
     def update_avatar(self, avatar_url, token):
         user = self.get_user_from_token(token)
         user.avatar_url = avatar_url
+        user.updated_at = datetime.now(timezone.utc)
+        user.updated_by = user.id
         self.db.commit()
         return{
             "status": "success",
@@ -98,19 +104,27 @@ class UserService:
     def update_timezone(self, timezone, token):
         user = self.get_user_from_token(token)
         user.timezone = timezone
+        user.updated_at = datetime.now(timezone.utc)
+        user.updated_by = user.id
         self.db.commit()
         return{
             "status": "success",
             "message": "Timezone updated successfully"
         }
 
-
-
-
-
-
-
-
+    def delete_account(self, user_id, token):
+        user = self.get_user_from_token(token)
+        if user.id == user_id:
+            user.is_active = False
+            user.deleted_at = datetime.now(timezone.utc)
+            user.deleted_by = user_id
+            self.db.commit()
+            return{
+                "status": "success",
+                "message": "Account deleted successfully"
+            }
+        else:
+            raise HTTPException(status_code=403, detail="You are not authorized to delete this account")
 
 
 def get_user_service(db: Session = Depends(get_db),
