@@ -26,25 +26,6 @@ class UserService:
         self.password_service = password_service
         self.token_service = token_service
 
-    
-    def register_user(self, user_create : UserCreate):
-        self.validation_service.check_if_username_exists(user_create.username)
-        self.validation_service.check_if_email_exists(user_create.email)
-
-        password_hash = self.password_service.hash_password(user_create.password)
-        
-        new_user = User(
-            username = user_create.username,
-            email = user_create.email,
-            password = password_hash
-        )
-        self.db.add(new_user)
-        self.db.commit()
-        return {
-            "status" : "success",
-            "message" : "User registered successfully"
-        }
-
     def update_profile(self, user_update : UserUpdate, token):
         user = self.get_user_from_token(token)
         if user.id != user_update.id:
