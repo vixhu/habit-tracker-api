@@ -1,25 +1,17 @@
+from database import get_db
 from config import settings
 from datetime import datetime, timedelta, timezone
 from fastapi import Depends, HTTPException
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import HTTPBearer
 from jwt import ExpiredSignatureError, InvalidTokenError, decode as jwt_decode, encode as jwt_encode
 from sqlalchemy.orm import Session
-
 from app.models.password_reset_tokens import PasswordResetToken
 
 oauth2_scheme = HTTPBearer(auto_error=True)
 
-
-def get_utc_now() -> datetime:
-    return datetime.now(timezone.utc)
-
-def get_bearer_token(credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme)) -> str:
-    return credentials.credentials
-
 class TokenService:
     def __init__(self, db):
         self.db = db
-
 
     @staticmethod
     def verify_access_token(token: str):
@@ -45,11 +37,11 @@ class TokenService:
         reset_tokens = self.db.query(PasswordResetToken).filter(
             PasswordResetToken.user_id == user_id,
             PasswordResetToken.is_used == False,
-            PasswordResetToken.expires_at <= get_utc_now()).all()
+            PasswordResetToken.expires_at <= datetime.now(timezone.utc)).all()
 
         for token in reset_tokens:
             token.is_used = True
-            token.updated_at = get_utc_now()
+            token.updated_at = datetime.now(timezone.utc)
 
         self.db.commit()
 
@@ -85,7 +77,7 @@ class TokenService:
     @staticmethod
     def create_jwt_token(data: dict, secret: str, expires_delta: timedelta):
         to_encode = data.copy()
-        issued_at = get_utc_now()
+        issued_at = datetime.now(timezone.utc)
         expire = issued_at + expires_delta
         to_encode.update({"exp": expire, "iat": issued_at})
         return jwt_encode(to_encode, secret, algorithm=settings.algorithm)
