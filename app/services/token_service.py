@@ -53,9 +53,9 @@ class TokenService:
         except InvalidTokenError:
             raise HTTPException(status_code=401, detail="Invalid or expired Token")
 
-    def create_reset_token(self, user_id: int, user_role: str):
+    def create_reset_token(self, user_id: int):
         return self.create_jwt_token(
-            data={"sub": str(user_id),"role": user_role},
+            data={"sub": str(user_id)},
             secret=settings.temp_secret,
             expires_delta=timedelta(minutes=settings.reset_token_expire_minutes),
         )
