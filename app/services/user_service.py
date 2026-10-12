@@ -126,6 +126,11 @@ class UserService:
         else:
             raise HTTPException(status_code=403, detail="You are not authorized to delete this account")
 
+    def get_user_by_id(self, user_id: int):
+        user = self.db.query(User).filter(User.id == user_id).first()
+        if user is None:
+            raise HTTPException(status_code=404, detail="User not found")
+        return user
 
 def get_user_service(db: Session = Depends(get_db),
     validation_service = Depends(get_validation_service),
