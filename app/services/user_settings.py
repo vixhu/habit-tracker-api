@@ -52,6 +52,32 @@ class UserSettingsService:
         else:
             raise HTTPException(status_code=404, detail="User settings not found")
 
+    def set_default_settings(self, token):
+        user = self.user_service.get_user_from_token(token)
+        user_settings = self.db.query(UserSetting).filter(UserSetting.user_id == user.id).first()
+        if user_settings is None:
+            user_settings = UserSetting(
+                user_id=user.id,
+                theme="light",
+                language="en",
+                time_format="12",
+                date_format="DD-MM-YYYY",
+                notifications_enabled=1,
+                push_notifications=1,
+                email_notifications=1,
+                first_day_of_week=0,
+                created_at=datetime.now(timezone.utc),
+                created_by=user.id,
+            )
+            self.db.add(user_settings)
+            self.db.commit()
+            return {
+                "status" : "success",
+                "message" : "Default settings created successfully"
+            }
+        else:
+            return None
+
 
 def get_user_settings_service(db : Session = Depends(get_db),
         token_service : TokenService = Depends(get_token_service),

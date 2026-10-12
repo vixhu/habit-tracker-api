@@ -14,10 +14,16 @@ def get_settings(
 
     return user_settings_service.get_settings(token)
 
-
 @router.put("/")
 def update_settings(
     token : str,
     settings_data : UserSettingsRequest,
     user_settings_service : UserSettingsService = Depends(get_user_settings_service)):
     return user_settings_service.update_settings(settings_data, token)
+
+
+@router.post("/default-settings")
+def set_default_settings(
+    token : str,
+    user_settings_service : UserSettingsService = Depends(get_user_settings_service)):
+    return user_settings_service.set_default_settings(token)
