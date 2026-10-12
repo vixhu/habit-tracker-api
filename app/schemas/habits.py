@@ -1,5 +1,6 @@
 from datetime import date
 from pydantic import BaseModel
+from pydantic import ConfigDict
 
 class HabitCreate(BaseModel):
     title : str
@@ -12,12 +13,14 @@ class HabitCreate(BaseModel):
     target_unit : str 
 
 class HabitResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id : int
     user_id : int
     title : str
-    description : str 
+    description : str | None = None
     start_date : date
-    end_date : date 
+    end_date : date | None = None 
     frequency_type : str 
     frequency_value : int 
     target_value : int 

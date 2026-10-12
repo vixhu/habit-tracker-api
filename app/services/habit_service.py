@@ -1,3 +1,4 @@
+from fastapi import HTTPException
 from app.services.user_service import get_user_service
 from fastapi import Depends
 from database import get_db
@@ -50,6 +51,12 @@ class HabitService:
             raise HTTPException(status_code=404, detail="Habit not found")
         return habit
     
+    def get_all_habits(self, token):
+        user = self.user_service.get_user_from_token(token)
+        habits = self.db.query(Habit).filter(Habit.user_id == user.id).all()
+        if habits is None:
+            raise HTTPException(status_code=404, detail="No habits found")
+        return habits
     
 
 def get_habit_service(

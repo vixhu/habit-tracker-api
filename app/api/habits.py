@@ -1,3 +1,4 @@
+from app.schemas.habits import HabitResponse
 from app.services.habit_service import get_habit_service
 from fastapi import Depends
 from app.services.habit_service import HabitService
@@ -13,4 +14,15 @@ def create_habit(
     habit_service : HabitService = Depends(get_habit_service)):
     return habit_service.create_habit(habit_data, token)
 
-@router.post("/{id}")
+@router.post("/{id}", response_model=HabitResponse)
+def get_habit_by_id(
+    id : int,
+    token : str,
+    habit_service : HabitService = Depends(get_habit_service)):
+    return habit_service.get_habit_by_id(id, token)
+
+@router.get("/get-all", response_model=list[HabitResponse])
+def get_all_habits(
+    token : str,
+    habit_service : HabitService = Depends(get_habit_service)):
+    return habit_service.get_all_habits(token)
