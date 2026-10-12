@@ -43,7 +43,12 @@ class HabitService:
             "message" : "Habit created successfully"
         }
 
-    
+    def get_habit_by_id(self, id, token):
+        user = self.user_service.get_user_from_token(token)
+        habit = self.db.query(Habit).filter(Habit.id == id, Habit.user_id == user.id).first()
+        if habit is None:
+            raise HTTPException(status_code=404, detail="Habit not found")
+        return habit
     
     
 

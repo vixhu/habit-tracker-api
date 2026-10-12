@@ -12,3 +12,5 @@ def create_habit(
     token : str,
     habit_service : HabitService = Depends(get_habit_service)):
     return habit_service.create_habit(habit_data, token)
+
+@router.post("/{id}")
