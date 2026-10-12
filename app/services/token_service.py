@@ -37,11 +37,10 @@ class TokenService:
         reset_tokens = self.db.query(PasswordResetToken).filter(
             PasswordResetToken.user_id == user_id,
             PasswordResetToken.is_used == False,
-            PasswordResetToken.expires_at <= datetime.now(timezone.utc)).all()
+            PasswordResetToken.expires_at > datetime.now(timezone.utc)).all()
 
         for token in reset_tokens:
             token.is_used = True
-            token.updated_at = datetime.now(timezone.utc)
 
         self.db.commit()
 
@@ -53,12 +52,40 @@ class TokenService:
         except InvalidTokenError:
             raise HTTPException(status_code=401, detail="Invalid or expired Token")
 
-    def create_reset_token(self, user_id: int):
-        return self.create_jwt_token(
+    def get_password_reset_token(self, reset_token : str):
+        user_id = self.verify_temp_token(reset_token)
+        password_reset_token = self.db.query(PasswordResetToken).filter(
+            PasswordResetToken.reset_token == reset_token,
+            PasswordResetToken.user_id == int(user_id),
+            PasswordResetToken.is_used == False,
+            PasswordResetToken.expires_at > datetime.now(timezone.utc),
+        ).first()
+        if password_reset_token is None:
+            raise HTTPException(status_code=400, detail="Invalid or expired reset token")
+        return password_reset_token
+
+    def mark_reset_token_used(self, password_reset_token : PasswordResetToken):
+        password_reset_token.is_used = True
+
+    def create_reset_token(self, user_id : int):
+        self.invalidate_unused_reset_tokens(user_id)
+        expires_at = datetime.now(timezone.utc) + timedelta(minutes=settings.reset_token_expire_minutes)
+        token = self.create_jwt_token(
             data={"sub": str(user_id)},
             secret=settings.temp_secret,
             expires_delta=timedelta(minutes=settings.reset_token_expire_minutes),
         )
+        new_password_reset_token = PasswordResetToken(
+            user_id=user_id,
+            reset_token=token,
+            expires_at=expires_at,
+            is_used=False,
+            created_at=datetime.now(timezone.utc),
+            created_by=user_id,
+        )
+        self.db.add(new_password_reset_token)
+        self.db.commit()
+        return token
     
     def create_refresh_token(self, user_id: int, user_role: str):
         token_data = {
