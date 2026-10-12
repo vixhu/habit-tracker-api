@@ -1,3 +1,7 @@
+from app.services.user_service import get_user_service
+from app.services.token_service import get_token_service
+from database import get_db
+from fastapi import Depends
 from fastapi import HTTPException
 from datetime import datetime
 from datetime import timezone
@@ -45,8 +49,7 @@ class EmailService:
         email_otp = self.create_email_otp(token)
         return {
             "status" : "success",
-            "message" : "OTP sent successfully",
-            "userId" : user.id,
+            "message" : "OTP Sent Successfully",
             "otp" : email_otp
         }
 
@@ -83,3 +86,11 @@ class EmailService:
             "status" : "success",
             "message" : "Unused OTPs invalidated successfully"
         }
+
+
+def get_email_service(
+    db : Session = Depends(get_db),
+    token_service : TokenService = Depends(get_token_service),
+    user_service : UserService = Depends(get_user_service)) -> EmailService:
+    
+    return EmailService(db, token_service, user_service)
