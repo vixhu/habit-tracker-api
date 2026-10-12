@@ -19,18 +19,22 @@ class HabitService:
     def create_habit(self, habit_data : HabitCreate , token):
         user = self.user_service.get_user_from_token(token)
         habit = Habit(
-            user_id=user.id,
-            name=habit_data.name,
-            description=habit_data.description,
-            start_date=habit_data.start_date,
-            end_date=habit_data.end_date,
-            frequency=habit_data.frequency,
-            reminders=habit_data.reminders,
-            tags=habit_data.tags,
-            color=habit_data.color,
-            is_public=habit_data.is_public,
-            created_at=datetime.now(timezone.utc),
-            created_by=user.id,
+            user_id = user.id,
+            title = habit_data.title,
+            description = habit_data.description,
+            start_date = habit_data.start_date,
+            end_date = habit_data.end_date,
+            frequency_type = habit_data.frequency_type,
+            frequency_value = habit_data.frequency_value,
+            target_value = habit_data.target_value,
+            target_unit = habit_data.target_unit,
+            is_active = 1,
+            is_public = 0,
+            is_archived = 0,
+            is_completed = 0,
+            created_at = datetime.now(timezone.utc),
+            created_by = user.id,
+    
         )
         self.db.add(habit)
         self.db.commit()
