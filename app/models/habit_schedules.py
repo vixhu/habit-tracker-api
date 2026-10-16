@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, Integer, SmallInteger, Time
+from sqlalchemy import Column, DateTime, Integer, SmallInteger, Time, Boolean
 from database import Base
 
 
@@ -9,6 +9,7 @@ class HabitSchedule(Base):
     habit_id = Column(Integer, nullable=False)
     day_of_week = Column(SmallInteger[7], nullable=False)
     target_time = Column(Time, nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True)
 
     created_at = Column(DateTime, nullable=False)
     created_by = Column(Integer, nullable=False)
