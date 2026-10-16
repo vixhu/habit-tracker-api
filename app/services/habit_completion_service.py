@@ -24,6 +24,7 @@ class HabitCompletionService:
         self.user_service = user_service
         self.validation_service = validation_service
 
+
     def complete_habit(self, habit_completion_data : HabitCompletionCreate, token):
         user = self.user_service.get_user_from_token(token)
         self.validation_service.validate_completion(habit_completion_data)
