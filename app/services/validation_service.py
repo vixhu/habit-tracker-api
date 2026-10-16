@@ -1,3 +1,4 @@
+from app.models.habit_completions import HabitCompletion
 from datetime import date
 from datetime import datetime
 from app.models.habit_schedules import HabitSchedule
@@ -59,6 +60,39 @@ class ValidationService:
         if not isinstance(schedule_date, date):
             raise HTTPException(status_code=400, detail="A valid date is required")
         return schedule_date
+
+    def validate_completion(self, habit_completion: HabitCompletion):
+        self.validate_completion_value(habit_completion.value)
+        self.validate_completion_source(habit_completion.source)
+        self.validate_completion_date(habit_completion.completed_at)
+        return True
+
+    def validate_completion_value(self, value):
+        if not isinstance(value, int):
+            raise HTTPException(status_code=400, detail="Value must be an integer")
+        return True
+
+    def validate_completion_source(self, source):
+        if not isinstance(source, str):
+            raise HTTPException(status_code=400, detail="Source must be a string")
+        return True
+
+    def validate_completion_date(self, completed_at):
+        if not isinstance(completed_at, datetime):
+            raise HTTPException(status_code=400, detail="Completed at must be a datetime")
+        return True
+
+    def check_if_user_habit_completion_exists(self, id, token):
+        user = self.user_service.get_user_from_token(token)
+        habit_completion = self.db.query(HabitCompletion).filter(
+            HabitCompletion.id == id, 
+            HabitCompletion.user_id == user.id).first()
+        if habit_completion is None:
+            raise HTTPException(status_code=404, detail="Habit completion not found")
+        return habit_completion
+
+
+    
 
 def get_validation_service(db : Session = Depends(get_db)) -> ValidationService:
     return ValidationService(db)
