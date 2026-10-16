@@ -41,3 +41,29 @@ def archive_habit(
     token : str,
     habit_service : HabitService = Depends(get_habit_service)):
     return habit_service.archive_habit(id, token)
+
+@router.put("/restore/{id}")
+def restore_habit(
+    id : int,
+    token : str,
+    habit_service : HabitService = Depends(get_habit_service)):
+    return habit_service.restore_habit(id, token)
+
+@router.delete("/delete/{id}")
+def delete_habit(
+    id : int,
+    token : str,
+    habit_service : HabitService = Depends(get_habit_service)):
+    return habit_service.delete_habit(id, token)
+
+@router.get("/get-archive")
+def get_archived_habits(
+    token : str,
+    habit_service : HabitService = Depends(get_habit_service)):
+    return habit_service.get_archived_habits(token)
+
+@router.get("/get-completed")
+def get_completed_habits(
+    token : str,
+    habit_service : HabitService = Depends(get_habit_service)):
+    return habit_service.get_completed_habits(token)

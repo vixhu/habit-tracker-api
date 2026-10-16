@@ -93,6 +93,43 @@ class HabitService:
             "message" : "Habit archived successfully"
         }
 
+    def restore_habit(self, id, token):
+        user = self.user_service.get_user_from_token(token)
+        habit = self.validation_service.check_if_user_habit_exists(id, token)
+
+        habit.is_archived = 0
+        habit.updated_at = datetime.now(timezone.utc)
+        habit.updated_by = user.id
+        self.db.commit()
+        return {
+            "status" : "success",
+            "message" : "Habit restored successfully"
+        }
+
+    def delete_habit(self, id, token):
+        user = self.user_service.get_user_from_token(token)
+        habit = self.validation_service.check_if_user_habit_exists(id, token)
+        
+        self.db.delete(habit)
+        self.db.commit()
+        return {
+            "status" : "success",
+            "message" : "Habit deleted successfully"
+        }
+
+    def get_archived_habits(self, token):
+        user = self.user_service.get_user_from_token(token)
+        habits = self.db.query(Habit).filter(Habit.user_id == user.id, Habit.is_archived == 1).all()
+        if habits is None:
+            raise HTTPException(status_code=404, detail="No archived habits found")
+        return habits
+
+    def get_completed_habits(self, token):
+        user = self.user_service.get_user_from_token(token)
+        habits = self.db.query(Habit).filter(Habit.user_id == user.id, Habit.is_completed == 1).all()
+        if habits is None:
+            raise HTTPException(status_code=404, detail="No completed habits found")
+        return habits
 
 
 def get_habit_service(
