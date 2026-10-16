@@ -1,3 +1,4 @@
+from app.schemas.habits import HabitUpdate
 from fastapi import HTTPException
 from app.services.user_service import get_user_service
 from fastapi import Depends
@@ -58,6 +59,35 @@ class HabitService:
             raise HTTPException(status_code=404, detail="No habits found")
         return habits
     
+    def update_habit(self, habit_data : HabitUpdate, token):
+        user = self.user_service.get_user_from_token(token)
+        habit = self.db.query(Habit).filter(Habit.id == habit_data.id, Habit.user_id == user.id).first()
+        if habit is None:
+            raise HTTPException(status_code=404, detail="Habit not found")
+        
+        habit.title = habit_data.title
+        habit.description = habit_data.description
+        habit.start_date = habit_data.start_date
+        habit.end_date = habit_data.end_date
+        habit.frequency_type = habit_data.frequency_type
+        habit.frequency_value = habit_data.frequency_value
+        habit.target_value = habit_data.target_value
+        habit.target_unit = habit_data.target_unit
+        habit.is_active = habit_data.is_active
+        habit.is_public = habit_data.is_public
+        habit.is_archived = habit_data.is_archived
+        habit.updated_at = datetime.now(timezone.utc)
+        habit.updated_by = user.id
+
+        self.db.commit()
+        return {
+            "status" : "success",
+            "message" : "Habit updated successfully"
+        }
+        
+
+
+
 
 def get_habit_service(
     db : Session = Depends(get_db),

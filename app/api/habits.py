@@ -1,3 +1,4 @@
+from app.schemas.habits import HabitUpdate
 from app.schemas.habits import HabitResponse
 from app.services.habit_service import get_habit_service
 from fastapi import Depends
@@ -26,3 +27,10 @@ def get_all_habits(
     token : str,
     habit_service : HabitService = Depends(get_habit_service)):
     return habit_service.get_all_habits(token)
+
+@router.post("/update")
+def update_habit(
+    habit_data : HabitUpdate,
+    token : str,
+    habit_service : HabitService = Depends(get_habit_service)):
+    return habit_service.update_habit(habit_data, token)

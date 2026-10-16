@@ -13,7 +13,6 @@ class HabitCreate(BaseModel):
     target_unit : str 
 
 class HabitResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
 
     id : int
     user_id : int
@@ -30,3 +29,16 @@ class HabitResponse(BaseModel):
     is_archived : int
     is_completed : int
     
+class HabitUpdate(BaseModel):
+    id : int
+    title : str
+    description : str | None = None
+    start_date : date
+    end_date : date | None = None 
+    frequency_type : str 
+    frequency_value : int 
+    target_value : int 
+    target_unit : str 
+    is_active : int
+    is_public : int
+    is_archived : int
