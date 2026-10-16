@@ -28,9 +28,16 @@ def get_all_habits(
     habit_service : HabitService = Depends(get_habit_service)):
     return habit_service.get_all_habits(token)
 
-@router.post("/update")
+@router.put("/update")
 def update_habit(
     habit_data : HabitUpdate,
     token : str,
     habit_service : HabitService = Depends(get_habit_service)):
     return habit_service.update_habit(habit_data, token)
+
+@router.post("/archive/{id}")
+def archive_habit(
+    id : int,
+    token : str,
+    habit_service : HabitService = Depends(get_habit_service)):
+    return habit_service.archive_habit(id, token)

@@ -47,9 +47,7 @@ class HabitService:
 
     def get_habit_by_id(self, id, token):
         user = self.user_service.get_user_from_token(token)
-        habit = self.db.query(Habit).filter(Habit.id == id, Habit.user_id == user.id).first()
-        if habit is None:
-            raise HTTPException(status_code=404, detail="Habit not found")
+        habit = self.validation_service.check_if_user_habit_exists(id, token)
         return habit
     
     def get_all_habits(self, token):
@@ -61,9 +59,7 @@ class HabitService:
     
     def update_habit(self, habit_data : HabitUpdate, token):
         user = self.user_service.get_user_from_token(token)
-        habit = self.db.query(Habit).filter(Habit.id == habit_data.id, Habit.user_id == user.id).first()
-        if habit is None:
-            raise HTTPException(status_code=404, detail="Habit not found")
+        habit = self.validation_service.check_if_user_habit_exists(habit_data.id, token)
         
         habit.title = habit_data.title
         habit.description = habit_data.description
@@ -85,7 +81,17 @@ class HabitService:
             "message" : "Habit updated successfully"
         }
         
-
+    def archive_habit(self, id, token):
+        user = self.user_service.get_user_from_token(token)
+        habit = self.validation_service.check_if_user_habit_exists(id, token)
+        habit.is_archived = 1
+        habit.updated_at = datetime.now(timezone.utc)
+        habit.updated_by = user.id
+        self.db.commit()
+        return {
+            "status" : "success",
+            "message" : "Habit archived successfully"
+        }
 
 
 
