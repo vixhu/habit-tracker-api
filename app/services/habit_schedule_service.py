@@ -139,8 +139,7 @@ class HabitScheduleService:
         }
         
     def get_schedules_habits_for_a_date(self, date : datetime, token):
-        user_id = self.user_service.token_service.verify_access_token(token)
-        user = self.user_service.get_user_by_id(int(user_id))
+        user = self.user_service.get_user_from_token(token)
         schedule_date = self.validation_service.validate_schedule_date(date)
 
         habit_schedules = self.db.query(HabitSchedule).join(
