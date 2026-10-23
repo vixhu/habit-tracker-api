@@ -1,3 +1,4 @@
+from app.services.token_service import oauth2_scheme
 from app.services.auth_service import AuthService
 from app.services.auth_service import get_auth_service
 from fastapi import Depends
@@ -14,15 +15,15 @@ def forget_password(
 
 @router.post("/verify-reset-token")
 def verify_reset_token(
-    reset_token : str,
+    reset_token : str = Depends(oauth2_scheme),
     auth_service : AuthService = Depends(get_auth_service)):
 
     return auth_service.verify_reset_token(reset_token)
 
 @router.post("/reset-password")
 def reset_password(
-    reset_token : str,
     new_password : str,
+    reset_token : str = Depends(oauth2_scheme),
     auth_service : AuthService = Depends(get_auth_service)):
 
     return auth_service.reset_password(reset_token, new_password)
@@ -31,7 +32,7 @@ def reset_password(
 def change_password(
     current_password : str,
     new_password : str,
-    token : str,
+    token : str = Depends(oauth2_scheme),
     auth_service : AuthService = Depends(get_auth_service)):
 
     return auth_service.change_password(token, current_password, new_password)
