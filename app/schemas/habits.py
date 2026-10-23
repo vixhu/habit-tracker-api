@@ -1,6 +1,5 @@
 from datetime import date
 from pydantic import BaseModel
-from pydantic import ConfigDict
 
 class HabitCreate(BaseModel):
     title : str
