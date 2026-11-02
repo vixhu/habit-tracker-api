@@ -1,5 +1,7 @@
-from sqlalchemy import Column, Integer, String, DateTime, Boolean
+from sqlalchemy import Boolean, Column, DateTime, Integer, String
+
 from database import Base
+
 
 class PasswordResetToken(Base):
     __tablename__ = "password_reset_tokens"

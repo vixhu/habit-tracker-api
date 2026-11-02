@@ -1,4 +1,5 @@
 from sqlalchemy import BigInteger, Column, DateTime, Enum, Integer, String
+
 from database import Base
 
 

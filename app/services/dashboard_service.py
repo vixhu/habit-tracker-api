@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
+
+from fastapi import Depends, HTTPException
+from sqlalchemy.orm import Session
 
 from app.models.ai_insights import AIInsight
 from app.models.habit_completions import HabitCompletion
@@ -11,8 +14,8 @@ from app.models.habits import Habit
 from app.schemas.dashboard import (
     AtRiskHabitItem,
     AtRiskHabitsResponse,
-    DailyHabitStreakItem,
     DailyHabitsStreakResponse,
+    DailyHabitStreakItem,
     DashboardHabitItem,
     DashboardHighlights,
     RecentActivityItem,
@@ -51,8 +54,6 @@ from app.services.streak_calculator import (
 from app.services.user_service import UserService, get_user_service
 from app.services.validation_service import ValidationService, get_validation_service
 from database import get_db
-from fastapi import Depends, HTTPException
-from sqlalchemy.orm import Session
 
 
 @dataclass
@@ -129,7 +130,9 @@ class DashboardService:
         habit_ids = [h.id for h in habits]
         schedules = batch_schedules(self.db, habit_ids)
         completions = batch_completions(self.db, user.id, habit_ids, from_date, to_date)
-        skipped, missed = batch_event_dates(self.db, user, habit_ids, from_date, to_date)
+        skipped, missed = batch_event_dates(
+            self.db, user, habit_ids, from_date, to_date
+        )
         return BatchContext(
             user=user,
             today=user_today(user),
@@ -336,7 +339,9 @@ class DashboardService:
             weekdays = ctx.schedule_weekdays_for(habit.id)
             scheduled = scheduled_dates(habit, weekdays, start, end)
             status_by_date = {day: ctx.day_status(habit, day) for day in scheduled}
-            scheduled_count, successful, rate = completion_rate(scheduled, status_by_date)
+            scheduled_count, successful, rate = completion_rate(
+                scheduled, status_by_date
+            )
             if scheduled_count == 0:
                 continue
             by_habit.append(
@@ -388,7 +393,9 @@ class DashboardService:
                         pass
                     elif status == InternalDayStatus.PENDING:
                         continue
-                for target_time in ctx.target_times_on_date(habit.id, current) or [None]:
+                for target_time in ctx.target_times_on_date(habit.id, current) or [
+                    None
+                ]:
                     day_status: DayStatus | None = None
                     if current == today:
                         day_status = self._status_to_api(status)
@@ -451,7 +458,9 @@ class DashboardService:
 
         return AtRiskHabitsResponse(date=d, items=items)
 
-    def get_recent_activity(self, token: str, limit: int = 10) -> RecentActivityResponse:
+    def get_recent_activity(
+        self, token: str, limit: int = 10
+    ) -> RecentActivityResponse:
         if limit < 1:
             raise HTTPException(status_code=400, detail="limit must be at least 1")
 

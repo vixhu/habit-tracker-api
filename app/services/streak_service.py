@@ -89,8 +89,12 @@ class StreakService:
         weekdays = schedule_weekdays(schedules, habit.id)
         scheduled = scheduled_dates(habit, weekdays, from_date, to_date)
 
-        completions = batch_completions(self.db, user.id, [habit.id], from_date, to_date)
-        skipped, missed = batch_event_dates(self.db, user, [habit.id], from_date, to_date)
+        completions = batch_completions(
+            self.db, user.id, [habit.id], from_date, to_date
+        )
+        skipped, missed = batch_event_dates(
+            self.db, user, [habit.id], from_date, to_date
+        )
 
         today = user_today(user)
         status_by_date = build_status_map_for_habit(
@@ -221,7 +225,9 @@ class StreakService:
             user, habit, from_date, to_date
         )
         scheduled_count, successful, rate = completion_rate(scheduled, status_by_date)
-        streak_at_end = streak_length_backward(scheduled, status_by_date, to_date, today)
+        streak_at_end = streak_length_backward(
+            scheduled, status_by_date, to_date, today
+        )
         score = consistency_score(scheduled_count, rate, streak_at_end)
         return ConsistencyScoreResponse(
             habit_id=habit.id,

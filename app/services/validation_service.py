@@ -1,17 +1,18 @@
+from datetime import date, datetime
+
+from fastapi import Depends, HTTPException
+from sqlalchemy.orm import Session
+
 from app.models.habit_completions import HabitCompletion
-from datetime import date
-from datetime import datetime
 from app.models.habit_schedules import HabitSchedule
 from app.models.habits import Habit
-from fastapi import Depends
-from database import get_db
-from fastapi import HTTPException
 from app.models.users import User
-from sqlalchemy.orm import Session
 from app.services.token_service import TokenService
+from database import get_db
+
 
 class ValidationService:
-    def __init__(self, db:Session):
+    def __init__(self, db: Session):
         self.db = db
 
     def check_if_username_exists(self, username):
@@ -31,21 +32,31 @@ class ValidationService:
 
     def check_if_user_habit_exists(self, habit_id, token):
         user_id = self._user_id_from_token(token)
-        habit = self.db.query(Habit).filter(Habit.id == habit_id, Habit.user_id == user_id).first()
+        habit = (
+            self.db.query(Habit)
+            .filter(Habit.id == habit_id, Habit.user_id == user_id)
+            .first()
+        )
         if habit is None:
             raise HTTPException(status_code=404, detail="Habit not found")
         return habit
-        
+
     def check_if_user_habit_schedule_exists(self, id, token):
         user_id = self._user_id_from_token(token)
-        habit_schedule = self.db.query(HabitSchedule).filter(HabitSchedule.id == id, HabitSchedule.user_id == user_id).first()
+        habit_schedule = (
+            self.db.query(HabitSchedule)
+            .filter(HabitSchedule.id == id, HabitSchedule.user_id == user_id)
+            .first()
+        )
         if habit_schedule is None:
             raise HTTPException(status_code=404, detail="Habit schedule not found")
         return habit_schedule
 
     def validate_schedule_days(self, day_of_week):
         if not 0 <= day_of_week <= 6:
-            raise HTTPException(status_code=400, detail="Day of week must be between 0 and 6")
+            raise HTTPException(
+                status_code=400, detail="Day of week must be between 0 and 6"
+            )
         return True
 
     def validate_schedule_time(self, target_time):
@@ -83,20 +94,22 @@ class ValidationService:
 
     def validate_completion_date(self, completed_at):
         if not isinstance(completed_at, datetime):
-            raise HTTPException(status_code=400, detail="Completed at must be a datetime")
+            raise HTTPException(
+                status_code=400, detail="Completed at must be a datetime"
+            )
         return True
 
     def check_if_user_habit_completion_exists(self, id, token):
         user_id = self._user_id_from_token(token)
-        habit_completion = self.db.query(HabitCompletion).filter(
-            HabitCompletion.id == id, 
-            HabitCompletion.user_id == user_id).first()
+        habit_completion = (
+            self.db.query(HabitCompletion)
+            .filter(HabitCompletion.id == id, HabitCompletion.user_id == user_id)
+            .first()
+        )
         if habit_completion is None:
             raise HTTPException(status_code=404, detail="Habit completion not found")
         return habit_completion
 
 
-    
-
-def get_validation_service(db : Session = Depends(get_db)) -> ValidationService:
+def get_validation_service(db: Session = Depends(get_db)) -> ValidationService:
     return ValidationService(db)

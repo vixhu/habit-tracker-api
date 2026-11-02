@@ -28,9 +28,7 @@ def utc_day_window(day: date) -> tuple[datetime, datetime]:
 
 def get_user_habit(db: Session, user_id: int, habit_id: int) -> Habit:
     habit = (
-        db.query(Habit)
-        .filter(Habit.id == habit_id, Habit.user_id == user_id)
-        .first()
+        db.query(Habit).filter(Habit.id == habit_id, Habit.user_id == user_id).first()
     )
     if habit is None:
         raise HTTPException(status_code=404, detail="Habit not found")
@@ -39,7 +37,9 @@ def get_user_habit(db: Session, user_id: int, habit_id: int) -> Habit:
 
 def assert_habit_trackable(habit: Habit) -> None:
     if habit.is_archived or habit.is_completed or not habit.is_active:
-        raise HTTPException(status_code=400, detail="Habit is not available for tracking")
+        raise HTTPException(
+            status_code=400, detail="Habit is not available for tracking"
+        )
 
 
 def assert_habit_scheduled_on_date(
@@ -50,7 +50,9 @@ def assert_habit_scheduled_on_date(
     if on_date < habit.start_date or (
         habit.end_date is not None and on_date > habit.end_date
     ):
-        raise HTTPException(status_code=400, detail="Habit is not scheduled for this date")
+        raise HTTPException(
+            status_code=400, detail="Habit is not scheduled for this date"
+        )
 
     schedule = (
         db.query(HabitSchedule)
@@ -62,7 +64,9 @@ def assert_habit_scheduled_on_date(
         .first()
     )
     if schedule is None:
-        raise HTTPException(status_code=400, detail="Habit is not scheduled for this date")
+        raise HTTPException(
+            status_code=400, detail="Habit is not scheduled for this date"
+        )
     return schedule
 
 
@@ -136,7 +140,9 @@ def active_habits(db: Session, user_id: int) -> list[Habit]:
     )
 
 
-def batch_schedules(db: Session, habit_ids: list[int]) -> dict[int, list[HabitSchedule]]:
+def batch_schedules(
+    db: Session, habit_ids: list[int]
+) -> dict[int, list[HabitSchedule]]:
     if not habit_ids:
         return {}
     rows = db.query(HabitSchedule).filter(HabitSchedule.habit_id.in_(habit_ids)).all()
@@ -204,7 +210,9 @@ def batch_event_dates(
     return skipped, missed
 
 
-def schedule_weekdays(schedules_by_habit: dict[int, list[HabitSchedule]], habit_id: int) -> set[int]:
+def schedule_weekdays(
+    schedules_by_habit: dict[int, list[HabitSchedule]], habit_id: int
+) -> set[int]:
     rows = schedules_by_habit.get(habit_id, [])
     return {row.day_of_week for row in rows if row.is_active}
 
@@ -233,7 +241,9 @@ def day_status_for_habit(
 ) -> InternalDayStatus:
     if not is_scheduled_on_date(habit, schedule_weekdays, d):
         return InternalDayStatus.NOT_SCHEDULED
-    completion_dates = {day for (hid, day) in completions if hid == habit.id and day == d}
+    completion_dates = {
+        day for (hid, day) in completions if hid == habit.id and day == d
+    }
     skipped_dates = {day for (hid, day) in skipped if hid == habit.id and day == d}
     missed_dates = {day for (hid, day) in missed if hid == habit.id and day == d}
     return day_status_for_date(
@@ -279,4 +289,6 @@ def validate_date_range(
     validation_service.validate_schedule_date(from_date)
     validation_service.validate_schedule_date(to_date)
     if from_date > to_date:
-        raise HTTPException(status_code=400, detail="from_date must be on or before to_date")
+        raise HTTPException(
+            status_code=400, detail="from_date must be on or before to_date"
+        )

@@ -1,38 +1,39 @@
-from app.schemas.user_settings import UserSettingsRequest
-from datetime import timezone
-from datetime import datetime
-from app.models.user_settings import UserSetting
-from fastapi import HTTPException
-from app.services.user_service import get_user_service
-from app.services.token_service import get_token_service
-from app.services.user_service import UserService
-from app.services.token_service import TokenService
-from fastapi import Depends
-from database import get_db
+from datetime import datetime, timezone
+
+from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.models.user_settings import UserSetting
+from app.schemas.user_settings import UserSettingsRequest
+from app.services.token_service import TokenService, get_token_service
+from app.services.user_service import UserService, get_user_service
+from database import get_db
+
+
 class UserSettingsService:
-    def __init__(self, 
-        db:Session,
-        token_service : TokenService,
-        user_service : UserService):
+    def __init__(
+        self, db: Session, token_service: TokenService, user_service: UserService
+    ):
 
         self.db = db
         self.token_service = token_service
         self.user_service = user_service
 
-    
     def get_settings(self, token):
         user_id = self.token_service.verify_access_token(token)
         user = self.user_service.get_user_by_id(int(user_id))
-        user_settings = self.db.query(UserSetting).filter(UserSetting.user_id == user.id).first()
+        user_settings = (
+            self.db.query(UserSetting).filter(UserSetting.user_id == user.id).first()
+        )
         if user_settings is None:
             raise HTTPException(status_code=404, detail="User settings not found")
         return user_settings
-        
-    def update_settings(self, settings_data : UserSettingsRequest , token):
+
+    def update_settings(self, settings_data: UserSettingsRequest, token):
         user = self.user_service.get_user_from_token(token)
-        user_settings = self.db.query(UserSetting).filter(UserSetting.user_id == user.id).first()
+        user_settings = (
+            self.db.query(UserSetting).filter(UserSetting.user_id == user.id).first()
+        )
         if user_settings:
             user_settings.theme = settings_data.theme
             user_settings.language = settings_data.language
@@ -45,16 +46,15 @@ class UserSettingsService:
             user_settings.updated_at = datetime.now(timezone.utc)
             user_settings.updated_by = user.id
             self.db.commit()
-            return {
-                "status" : "success",
-                "message" : "Settings updated successfully"
-            }
+            return {"status": "success", "message": "Settings updated successfully"}
         else:
             raise HTTPException(status_code=404, detail="User settings not found")
 
     def set_default_settings(self, token):
         user = self.user_service.get_user_from_token(token)
-        user_settings = self.db.query(UserSetting).filter(UserSetting.user_id == user.id).first()
+        user_settings = (
+            self.db.query(UserSetting).filter(UserSetting.user_id == user.id).first()
+        )
         if user_settings is None:
             user_settings = UserSetting(
                 user_id=user.id,
@@ -72,14 +72,16 @@ class UserSettingsService:
             self.db.add(user_settings)
             self.db.commit()
             return {
-                "status" : "success",
-                "message" : "Default settings created successfully"
+                "status": "success",
+                "message": "Default settings created successfully",
             }
         else:
             return None
 
 
-def get_user_settings_service(db : Session = Depends(get_db),
-        token_service : TokenService = Depends(get_token_service),
-        user_service : UserService = Depends(get_user_service)) -> UserSettingsService:
+def get_user_settings_service(
+    db: Session = Depends(get_db),
+    token_service: TokenService = Depends(get_token_service),
+    user_service: UserService = Depends(get_user_service),
+) -> UserSettingsService:
     return UserSettingsService(db, token_service, user_service)

@@ -1,30 +1,28 @@
-from app.services.email_service import get_email_service
-from app.services.email_service import EmailService
-from datetime import timezone
-from datetime import datetime
-from app.services.password_service import PasswordService
-from fastapi import HTTPException
-from app.models.users import User
-from app.schemas.users import UserCreate
-from database import get_db
-from fastapi import Depends
-from app.services.password_service import get_password_service
-from app.services.token_service import get_token_service
-from app.services.user_service import get_user_service
-from app.services.validation_service import get_validation_service
-from app.services.token_service import TokenService
-from app.services.user_service import UserService
-from app.services.validation_service import ValidationService
+from datetime import datetime, timezone
+
+from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.models.users import User
+from app.schemas.users import UserCreate
+from app.services.email_service import EmailService, get_email_service
+from app.services.password_service import PasswordService, get_password_service
+from app.services.token_service import TokenService, get_token_service
+from app.services.user_service import UserService, get_user_service
+from app.services.validation_service import ValidationService, get_validation_service
+from database import get_db
+
+
 class AuthService:
-    def __init__(self,
-        db : Session,
-        user_service : UserService,
-        validation_service : ValidationService,
-        token_service : TokenService,
-        password_service : PasswordService,
-        email_service : EmailService):
+    def __init__(
+        self,
+        db: Session,
+        user_service: UserService,
+        validation_service: ValidationService,
+        token_service: TokenService,
+        password_service: PasswordService,
+        email_service: EmailService,
+    ):
 
         self.db = db
         self.user_service = user_service
@@ -33,83 +31,63 @@ class AuthService:
         self.password_service = password_service
         self.email_service = email_service
 
-
-    def register_user(self, user_create : UserCreate):
+    def register_user(self, user_create: UserCreate):
         self.validation_service.check_if_username_exists(user_create.username)
         self.validation_service.check_if_email_exists(user_create.email)
 
         password_hash = self.password_service.hash_password(user_create.password)
-        
+
         new_user = User(
-            username = user_create.username,
-            email = user_create.email,
-            password = password_hash
+            username=user_create.username,
+            email=user_create.email,
+            password=password_hash,
         )
         self.db.add(new_user)
         self.db.commit()
-        return {
-            "status" : "success",
-            "message" : "User registered successfully"
-        }
+        return {"status": "success", "message": "User registered successfully"}
 
-
-    def login_user(self, username : str, password : str):
+    def login_user(self, username: str, password: str):
         user = self.db.query(User).filter(User.username == username).first()
         if user is None:
             raise HTTPException(status_code=404, detail="User not found")
         if not self.password_service.verify_password(password, user.password):
             raise HTTPException(status_code=401, detail="Invalid password")
         access_token = self.token_service.create_access_token(user.id)
-        return {
-            "access_token" : access_token,
-            "token_type" : "bearer"
-        }
+        return {"access_token": access_token, "token_type": "bearer"}
 
-    def refresh_token(self, refresh_token : str):
+    def refresh_token(self, refresh_token: str):
         user = self.token_service.verify_refresh_token(refresh_token)
         if user is None:
             raise HTTPException(status_code=404, detail="User not found")
         access_token = self.token_service.create_access_token(user.id)
-        return {
-            "access_token" : access_token,
-            "token_type" : "bearer"
-        }
-    
-    def logout_user(self, access_token : str):
+        return {"access_token": access_token, "token_type": "bearer"}
+
+    def logout_user(self, access_token: str):
         user = self.token_service.verify_access_token(access_token)
         if user is None:
             raise HTTPException(status_code=404, detail="User not found")
         self.token_service.remove_access_token(access_token)
-        return {
-            "status" : "success",
-            "message" : "User logged out successfully"
-        }
-    
-    def logout_all_devices(self, refresh_token : str):
+        return {"status": "success", "message": "User logged out successfully"}
+
+    def logout_all_devices(self, refresh_token: str):
         self.token_service.remove_all_refresh_tokens(refresh_token)
         return {
-            "status" : "success",
-            "message" : "User logged out of all devices successfully"
+            "status": "success",
+            "message": "User logged out of all devices successfully",
         }
 
-    def forget_password(self, email : str):
+    def forget_password(self, email: str):
         user = self.db.query(User).filter(User.email == email).first()
         if user is None:
             raise HTTPException(status_code=404, detail="User not found")
         reset_token = self.token_service.create_reset_token(user.id)
-        return {
-            "status" : "success",
-            "reset_token" : reset_token
-        }
-        
-    def verify_reset_token(self, reset_token : str):
-        self.token_service.get_password_reset_token(reset_token)
-        return {
-            "status" : "success",
-            "message" : "Reset token is valid"
-        }
+        return {"status": "success", "reset_token": reset_token}
 
-    def reset_password(self, reset_token : str, new_password : str):
+    def verify_reset_token(self, reset_token: str):
+        self.token_service.get_password_reset_token(reset_token)
+        return {"status": "success", "message": "Reset token is valid"}
+
+    def reset_password(self, reset_token: str, new_password: str):
         password_reset_token = self.token_service.get_password_reset_token(reset_token)
         user = self.user_service.get_user_by_id(password_reset_token.user_id)
         user.password = self.password_service.hash_password(new_password)
@@ -117,27 +95,25 @@ class AuthService:
         user.updated_by = user.id
         self.token_service.mark_reset_token_used(password_reset_token)
         self.db.commit()
-        return {
-            "status" : "success",
-            "message" : "Password reset successfully"
-        }
+        return {"status": "success", "message": "Password reset successfully"}
 
-    def change_password(self, token : str, current_password : str, new_password : str):
+    def change_password(self, token: str, current_password: str, new_password: str):
         user_id = self.token_service.verify_access_token(token)
         user = self.user_service.get_user_by_id(int(user_id))
-        if user.password is None or not self.password_service.verify_password(current_password, user.password):
+        if user.password is None or not self.password_service.verify_password(
+            current_password, user.password
+        ):
             raise HTTPException(status_code=401, detail="Invalid password")
         if current_password == new_password:
-            raise HTTPException(status_code=400, detail="New password must be different")
+            raise HTTPException(
+                status_code=400, detail="New password must be different"
+            )
 
         user.password = self.password_service.hash_password(new_password)
         user.updated_at = datetime.now(timezone.utc)
         user.updated_by = user.id
         self.db.commit()
-        return {
-            "status" : "success",
-            "message" : "Password changed successfully"
-        }
+        return {"status": "success", "message": "Password changed successfully"}
 
     def send_verification_email(self, token: str):
         user = self.user_service.get_user_from_token(token)
@@ -145,11 +121,8 @@ class AuthService:
             raise HTTPException(status_code=400, detail="Email already verified")
 
         self.email_service.send_otp(token)
-        return {
-            "status" : "success",
-            "message" : "OTP sent successfully"
-        }
-    
+        return {"status": "success", "message": "OTP sent successfully"}
+
     def verify_email(self, verification_code: str, token: str):
         user = self.user_service.get_user_from_token(token)
         self.email_service.verify_otp(verification_code, token)
@@ -157,10 +130,7 @@ class AuthService:
         user.updated_at = datetime.now(timezone.utc)
         user.updated_by = user.id
         self.db.commit()
-        return {
-            "status" : "success",
-            "message" : "Email verified successfully"
-        }
+        return {"status": "success", "message": "Email verified successfully"}
 
     def resend_verification_email(self, token: str):
         user = self.user_service.get_user_from_token(token)
@@ -168,19 +138,23 @@ class AuthService:
             raise HTTPException(status_code=400, detail="Email already verified")
         self.email_service.invalidate_unused_otps(token)
         self.email_service.send_otp(token)
-        return {
-            "status" : "success",
-            "message" : "OTP sent successfully"
-        }
-
+        return {"status": "success", "message": "OTP sent successfully"}
 
 
 def get_auth_service(
-    db : Session = Depends(get_db),
-    user_service : UserService = Depends(get_user_service),
-    validation_service : ValidationService = Depends(get_validation_service),
-    token_service : TokenService = Depends(get_token_service),
-    password_service : PasswordService = Depends(get_password_service),
-    email_service : EmailService = Depends(get_email_service)) -> AuthService:
+    db: Session = Depends(get_db),
+    user_service: UserService = Depends(get_user_service),
+    validation_service: ValidationService = Depends(get_validation_service),
+    token_service: TokenService = Depends(get_token_service),
+    password_service: PasswordService = Depends(get_password_service),
+    email_service: EmailService = Depends(get_email_service),
+) -> AuthService:
 
-    return AuthService(db, user_service, validation_service, token_service, password_service, email_service)
+    return AuthService(
+        db,
+        user_service,
+        validation_service,
+        token_service,
+        password_service,
+        email_service,
+    )

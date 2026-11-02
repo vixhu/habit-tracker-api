@@ -1,56 +1,67 @@
-from app.services.token_service import oauth2_scheme
-from app.schemas.users import UserUpdate
-from app.services.user_service import get_user_service
-from fastapi import Depends
-from app.services.user_service import UserService
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
-router = APIRouter(prefix="/users", tags = ["Users API"])
+from app.schemas.users import UserUpdate
+from app.services.token_service import oauth2_scheme
+from app.services.user_service import UserService, get_user_service
+
+router = APIRouter(prefix="/users", tags=["Users API"])
+
 
 @router.get("/{username}")
 def get_profile(
-    username: str, 
-    token : str = Depends(oauth2_scheme), 
-    user_service : UserService = Depends(get_user_service)):
+    username: str,
+    token: str = Depends(oauth2_scheme),
+    user_service: UserService = Depends(get_user_service),
+):
 
     return user_service.get_profile(username, token)
 
+
 @router.put("/{username}")
 def update_profile(
-    user_update : UserUpdate, 
-    token : str = Depends(oauth2_scheme), 
-    user_service : UserService = Depends(get_user_service)):
+    user_update: UserUpdate,
+    token: str = Depends(oauth2_scheme),
+    user_service: UserService = Depends(get_user_service),
+):
 
     return user_service.update_profile(user_update, token)
 
+
 @router.put("/{username}/email")
 def update_email(
-    email: str, 
-    token : str = Depends(oauth2_scheme), 
-    user_service : UserService = Depends(get_user_service)):
+    email: str,
+    token: str = Depends(oauth2_scheme),
+    user_service: UserService = Depends(get_user_service),
+):
 
     return user_service.update_email(email, token)
 
+
 @router.put("/{username}/avatar")
 def update_avatar(
-    avatar_url : str, 
-    token : str = Depends(oauth2_scheme), 
-    user_service : UserService = Depends(get_user_service)):
+    avatar_url: str,
+    token: str = Depends(oauth2_scheme),
+    user_service: UserService = Depends(get_user_service),
+):
 
     return user_service.update_avatar(avatar_url, token)
 
+
 @router.put("/{username}/timezone")
 def update_timezone(
-    timezone : str, 
-    token : str = Depends(oauth2_scheme), 
-    user_service : UserService = Depends(get_user_service)):
+    timezone: str,
+    token: str = Depends(oauth2_scheme),
+    user_service: UserService = Depends(get_user_service),
+):
 
     return user_service.update_timezone(timezone, token)
 
+
 @router.delete("/{username}/delete")
 def delete_account(
-    user_id : int, 
-    token : str = Depends(oauth2_scheme), 
-    user_service : UserService = Depends(get_user_service)):
+    user_id: int,
+    token: str = Depends(oauth2_scheme),
+    user_service: UserService = Depends(get_user_service),
+):
 
     return user_service.delete_account(user_id, token)

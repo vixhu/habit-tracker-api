@@ -1,6 +1,7 @@
-from datetime import date
-from datetime import datetime
-from datetime import timezone
+from datetime import date, datetime, timezone
+
+from fastapi import Depends, HTTPException
+from sqlalchemy.orm import Session
 
 from app.models.habit_events import HabitEvent
 from app.services.habit_day_utils import (
@@ -11,14 +12,9 @@ from app.services.habit_day_utils import (
     get_user_habit,
     utc_day_window,
 )
-from app.services.user_service import UserService
-from app.services.user_service import get_user_service
-from app.services.validation_service import ValidationService
-from app.services.validation_service import get_validation_service
+from app.services.user_service import UserService, get_user_service
+from app.services.validation_service import ValidationService, get_validation_service
 from database import get_db
-from fastapi import Depends
-from fastapi import HTTPException
-from sqlalchemy.orm import Session
 
 
 class HabitTrackingService:

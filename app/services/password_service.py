@@ -1,13 +1,15 @@
-from fastapi import Depends
-from database import get_db
 import bcrypt
+from fastapi import Depends
 from sqlalchemy.orm import Session
 
+from database import get_db
+
+
 class PasswordService:
-    def __init__(self, db:Session):
+    def __init__(self, db: Session):
         self.db = db
 
-    def hash_password(self, password : str):
+    def hash_password(self, password: str):
         salt = bcrypt.gensalt()
         hashed = bcrypt.hashpw(
             password.encode("utf-8"),
@@ -15,13 +17,12 @@ class PasswordService:
         )
         return hashed.decode("utf-8")
 
-    def verify_password(self, plain_password : str, hashed_password : str):
+    def verify_password(self, plain_password: str, hashed_password: str):
         return bcrypt.checkpw(
             plain_password.encode("utf-8"),
             hashed_password.encode("utf-8"),
         )
 
 
-def get_password_service(
-    db : Session = Depends(get_db)) -> PasswordService:
+def get_password_service(db: Session = Depends(get_db)) -> PasswordService:
     return PasswordService(db)
