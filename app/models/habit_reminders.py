@@ -1,10 +1,10 @@
-from sqlalchemy import Boolean, Column, DateTime, Enum, Integer, SmallInteger, String
+from sqlalchemy import Boolean, Column, DateTime, Enum, Integer, SmallInteger
 
 from database import Base
 
 
 class HabitReminder(Base):
-    __tablename__ == "habit_reminders"
+    __tablename__ = "habit_reminders"
 
     id = Column(Integer, autoincrement=True, primary_key=True)
     user_id = Column(Integer, nullable=False)

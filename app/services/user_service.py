@@ -5,9 +5,13 @@ from sqlalchemy.orm import Session
 
 from app.models.habits import Habit
 from app.models.users import User
-from app.schemas.users import UserCreate, UserUpdate
+from app.schemas.users import UserUpdate
 from app.services.password_service import PasswordService, get_password_service
-from app.services.token_service import TokenService, get_token_service
+from app.services.token_service import (
+    TokenService,
+    get_token_service,
+    normalize_bearer_token,
+)
 from app.services.validation_service import ValidationService, get_validation_service
 from database import get_db
 
@@ -74,8 +78,7 @@ class UserService:
         return profile
 
     def get_user_from_token(self, token):
-        raw = token.credentials if hasattr(token, "credentials") else token
-        user_id = self.token_service.verify_access_token(raw)
+        user_id = self.token_service.verify_access_token(normalize_bearer_token(token))
         if user_id is None:
             raise HTTPException(status_code=404, detail="User not found")
         return self.get_user_by_id(int(user_id))

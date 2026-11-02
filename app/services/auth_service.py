@@ -7,8 +7,13 @@ from app.models.users import User
 from app.schemas.users import UserCreate
 from app.services.email_service import EmailService, get_email_service
 from app.services.password_service import PasswordService, get_password_service
-from app.services.token_service import TokenService, get_token_service
+from app.services.token_service import (
+    TokenService,
+    get_token_service,
+    normalize_bearer_token,
+)
 from app.services.user_service import UserService, get_user_service
+from app.services.user_settings import create_default_user_settings
 from app.services.validation_service import ValidationService, get_validation_service
 from database import get_db
 
@@ -36,13 +41,26 @@ class AuthService:
         self.validation_service.check_if_email_exists(user_create.email)
 
         password_hash = self.password_service.hash_password(user_create.password)
+        now = datetime.now(timezone.utc)
 
         new_user = User(
             username=user_create.username,
             email=user_create.email,
             password=password_hash,
+            first_name=user_create.first_name,
+            last_name=user_create.last_name,
+            timezone=user_create.timezone,
+            last_login_at=now,
+            created_at=now,
+            created_by=0,
+            updated_at=now,
+            updated_by=0,
         )
         self.db.add(new_user)
+        self.db.flush()
+        new_user.created_by = new_user.id
+        new_user.updated_by = new_user.id
+        create_default_user_settings(self.db, new_user.id)
         self.db.commit()
         return {"status": "success", "message": "User registered successfully"}
 
@@ -52,20 +70,19 @@ class AuthService:
             raise HTTPException(status_code=404, detail="User not found")
         if not self.password_service.verify_password(password, user.password):
             raise HTTPException(status_code=401, detail="Invalid password")
-        access_token = self.token_service.create_access_token(user.id)
-        return {"access_token": access_token, "token_type": "bearer"}
+        user.last_login_at = datetime.now(timezone.utc)
+        self.db.commit()
+        role = "admin" if user.is_admin else "user"
+        return self.token_service.issue_token_pair(user.id, role)
 
     def refresh_token(self, refresh_token: str):
-        user = self.token_service.verify_refresh_token(refresh_token)
-        if user is None:
-            raise HTTPException(status_code=404, detail="User not found")
-        access_token = self.token_service.create_access_token(user.id)
-        return {"access_token": access_token, "token_type": "bearer"}
+        user_id = self.token_service.verify_refresh_token(refresh_token)
+        user = self.user_service.get_user_by_id(user_id)
+        self.token_service.revoke_refresh_token(refresh_token)
+        role = "admin" if user.is_admin else "user"
+        return self.token_service.issue_token_pair(user.id, role)
 
     def logout_user(self, access_token: str):
-        user = self.token_service.verify_access_token(access_token)
-        if user is None:
-            raise HTTPException(status_code=404, detail="User not found")
         self.token_service.remove_access_token(access_token)
         return {"status": "success", "message": "User logged out successfully"}
 
@@ -98,7 +115,8 @@ class AuthService:
         return {"status": "success", "message": "Password reset successfully"}
 
     def change_password(self, token: str, current_password: str, new_password: str):
-        user_id = self.token_service.verify_access_token(token)
+        raw = normalize_bearer_token(token)
+        user_id = self.token_service.verify_access_token(raw)
         user = self.user_service.get_user_by_id(int(user_id))
         if user.password is None or not self.password_service.verify_password(
             current_password, user.password

@@ -24,6 +24,7 @@ class HabitService:
 
     def create_habit(self, habit_data: HabitCreate, token):
         user = self.user_service.get_user_from_token(token)
+        now = datetime.now(timezone.utc)
         habit = Habit(
             user_id=user.id,
             title=habit_data.title,
@@ -34,19 +35,21 @@ class HabitService:
             frequency_value=habit_data.frequency_value,
             target_value=habit_data.target_value,
             target_unit=habit_data.target_unit,
-            is_active=1,
-            is_public=0,
-            is_archived=0,
-            is_completed=0,
-            created_at=datetime.now(timezone.utc),
+            is_active=True,
+            is_public=False,
+            is_archived=False,
+            is_completed=False,
+            created_at=now,
             created_by=user.id,
+            updated_at=now,
+            updated_by=user.id,
         )
         self.db.add(habit)
         self.db.commit()
         return {"status": "success", "message": "Habit created successfully"}
 
     def get_habit_by_id(self, id, token):
-        user = self.user_service.get_user_from_token(token)
+        self.user_service.get_user_from_token(token)
         habit = self.validation_service.check_if_user_habit_exists(id, token)
         return habit
 
@@ -98,7 +101,7 @@ class HabitService:
         return {"status": "success", "message": "Habit restored successfully"}
 
     def delete_habit(self, id, token):
-        user = self.user_service.get_user_from_token(token)
+        self.user_service.get_user_from_token(token)
         habit = self.validation_service.check_if_user_habit_exists(id, token)
 
         self.db.delete(habit)

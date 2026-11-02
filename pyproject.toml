@@ -8,3 +8,4 @@ indent-style = "space"
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
+ignore = ["E712"]

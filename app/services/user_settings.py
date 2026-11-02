@@ -10,6 +10,27 @@ from app.services.user_service import UserService, get_user_service
 from database import get_db
 
 
+def create_default_user_settings(db: Session, user_id: int) -> UserSetting:
+    now = datetime.now(timezone.utc)
+    settings = UserSetting(
+        user_id=user_id,
+        theme="system",
+        language="en",
+        time_format="12h",
+        date_format="DD/MM/YYYY",
+        notifications_enabled=True,
+        push_notifications=True,
+        email_notifications=True,
+        first_day_of_week=0,
+        created_at=now,
+        created_by=user_id,
+        updated_at=now,
+        updated_by=user_id,
+    )
+    db.add(settings)
+    return settings
+
+
 class UserSettingsService:
     def __init__(
         self, db: Session, token_service: TokenService, user_service: UserService
@@ -20,8 +41,7 @@ class UserSettingsService:
         self.user_service = user_service
 
     def get_settings(self, token):
-        user_id = self.token_service.verify_access_token(token)
-        user = self.user_service.get_user_by_id(int(user_id))
+        user = self.user_service.get_user_from_token(token)
         user_settings = (
             self.db.query(UserSetting).filter(UserSetting.user_id == user.id).first()
         )
@@ -56,27 +76,16 @@ class UserSettingsService:
             self.db.query(UserSetting).filter(UserSetting.user_id == user.id).first()
         )
         if user_settings is None:
-            user_settings = UserSetting(
-                user_id=user.id,
-                theme="light",
-                language="en",
-                time_format="12",
-                date_format="DD-MM-YYYY",
-                notifications_enabled=1,
-                push_notifications=1,
-                email_notifications=1,
-                first_day_of_week=0,
-                created_at=datetime.now(timezone.utc),
-                created_by=user.id,
-            )
-            self.db.add(user_settings)
+            create_default_user_settings(self.db, user.id)
             self.db.commit()
             return {
                 "status": "success",
                 "message": "Default settings created successfully",
             }
-        else:
-            return None
+        return {
+            "status": "success",
+            "message": "User settings already exist",
+        }
 
 
 def get_user_settings_service(

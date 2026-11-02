@@ -58,7 +58,7 @@ def get_streak_at_date(
 @router.get(
     "/habit/{habit_id}/history",
     response_model=StreakHistoryResponse,
-    description="Daily streak history; defaults to the last 30 days when dates are omitted.",
+    description="Daily streak history; defaults to last 30 days if dates omitted.",
 )
 def get_streak_history(
     habit_id: int,
@@ -103,7 +103,7 @@ def get_consistency_score(
 @router.get(
     "/habit/{habit_id}/weekly-success-rate",
     response_model=WeeklySuccessRateResponse,
-    description="Success rate for the calendar week containing week_start (user first_day_of_week).",
+    description="Weekly success rate for the week containing week_start.",
 )
 def get_weekly_success_rate(
     habit_id: int,

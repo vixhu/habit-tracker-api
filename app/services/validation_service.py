@@ -7,7 +7,7 @@ from app.models.habit_completions import HabitCompletion
 from app.models.habit_schedules import HabitSchedule
 from app.models.habits import Habit
 from app.models.users import User
-from app.services.token_service import TokenService
+from app.services.token_service import TokenService, normalize_bearer_token
 from database import get_db
 
 
@@ -41,11 +41,15 @@ class ValidationService:
             raise HTTPException(status_code=404, detail="Habit not found")
         return habit
 
+    def _user_id_from_token(self, token) -> int:
+        return int(TokenService.verify_access_token(normalize_bearer_token(token)))
+
     def check_if_user_habit_schedule_exists(self, id, token):
         user_id = self._user_id_from_token(token)
         habit_schedule = (
             self.db.query(HabitSchedule)
-            .filter(HabitSchedule.id == id, HabitSchedule.user_id == user_id)
+            .join(Habit, Habit.id == HabitSchedule.habit_id)
+            .filter(HabitSchedule.id == id, Habit.user_id == user_id)
             .first()
         )
         if habit_schedule is None:
@@ -64,9 +68,13 @@ class ValidationService:
             raise HTTPException(status_code=400, detail="Target time is required")
         return True
 
-    def validate_schedule(self, habit_schedule: HabitSchedule):
-        self.validate_schedule_days(habit_schedule.day_of_week)
-        self.validate_schedule_time(habit_schedule.target_time)
+    def validate_schedule_entry(self, schedule) -> None:
+        self.validate_schedule_days(schedule.day_of_week)
+        if getattr(schedule, "target_time", None) is not None:
+            self.validate_schedule_time(schedule.target_time)
+
+    def validate_schedule(self, habit_schedule):
+        self.validate_schedule_entry(habit_schedule)
         return True
 
     def validate_schedule_date(self, schedule_date):

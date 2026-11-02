@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 
 from app.models.habit_completions import HabitCompletion
 from app.schemas.habit_completion import HabitCompletionCreate, HabitCompletionUpdate
-from app.schemas.habits import HabitUpdate
 from app.services.user_service import UserService, get_user_service
 from app.services.validation_service import ValidationService, get_validation_service
 from database import get_db
@@ -68,7 +67,7 @@ class HabitCompletionService:
         return {"status": "success", "message": "Habit completed successfully"}
 
     def undo_habit_completion(self, habit_completion_id, token):
-        user = self.user_service.get_user_from_token(token)
+        self.user_service.get_user_from_token(token)
         habit_completion = (
             self.validation_service.check_if_user_habit_completion_exists(
                 habit_completion_id, token

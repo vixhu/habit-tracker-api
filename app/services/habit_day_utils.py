@@ -16,7 +16,6 @@ from app.services.streak_calculator import (
     day_status_for_date,
     scheduled_dates,
     user_timezone,
-    user_today,
 )
 from app.services.validation_service import ValidationService
 

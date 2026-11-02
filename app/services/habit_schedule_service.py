@@ -11,7 +11,6 @@ from app.schemas.habit_schedule import (
     HabitScheduleReplace,
     HabitScheduleUpdate,
 )
-from app.schemas.habits import HabitUpdate
 from app.services.habit_service import HabitService, get_habit_service
 from app.services.user_service import UserService, get_user_service
 from app.services.validation_service import ValidationService, get_validation_service
@@ -58,14 +57,15 @@ class HabitScheduleService:
     def get_all_habit_schedules(self, token):
         user = self.user_service.get_user_from_token(token)
         habit_schedules = (
-            self.db.query(HabitSchedule).filter(HabitSchedule.user_id == user.id).all()
+            self.db.query(HabitSchedule)
+            .join(Habit, Habit.id == HabitSchedule.habit_id)
+            .filter(Habit.user_id == user.id)
+            .all()
         )
-        if habit_schedules is None:
-            raise HTTPException(status_code=404, detail="No habit schedules found")
         return habit_schedules
 
     def get_habit_schedule_by_id(self, id, token):
-        user = self.user_service.get_user_from_token(token)
+        self.user_service.get_user_from_token(token)
         habit_schedule = self.validation_service.check_if_user_habit_schedule_exists(
             id, token
         )
@@ -104,7 +104,7 @@ class HabitScheduleService:
             seen_slots = set()
 
             for schedule in habit_schedule.schedules:
-                self.validation_service.validate_schedule(schedule)
+                self.validation_service.validate_schedule_entry(schedule)
 
                 slot = (schedule.day_of_week, schedule.target_time)
 
@@ -144,7 +144,7 @@ class HabitScheduleService:
         return {"status": "success", "message": "Habit schedule replaced successfully"}
 
     def delete_schedule(self, id, token):
-        user = self.user_service.get_user_from_token(token)
+        self.user_service.get_user_from_token(token)
         self.validation_service.check_if_user_habit_schedule_exists(id, token)
         habit_schedule_data = (
             self.validation_service.check_if_user_habit_schedule_exists(id, token)

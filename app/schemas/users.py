@@ -5,6 +5,9 @@ class UserCreate(BaseModel):
     username: str
     email: str
     password: str
+    first_name: str = "User"
+    last_name: str = ""
+    timezone: str = "UTC"
 
 
 class UserUpdate(BaseModel):

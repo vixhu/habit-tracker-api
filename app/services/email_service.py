@@ -27,27 +27,35 @@ class EmailService:
     def create_email_otp(self, token: str):
         user = self.user_service.get_user_from_token(token)
         otp = self.generate_otp()
+        now = datetime.now(timezone.utc)
 
         new_email_otp = EmailOTP(
             user_id=user.id,
-            otp_code=otp,
-            expires_at=datetime.now(timezone.utc)
-            + timedelta(minutes=settings.otp_expire_minutes),
-            created_at=datetime.now(timezone.utc),
+            otp_code=str(otp),
+            expires_at=now + timedelta(minutes=settings.otp_expire_minutes),
+            is_used=False,
+            created_at=now,
             created_by=user.id,
+            updated_at=now,
+            updated_by=user.id,
         )
         self.db.add(new_email_otp)
         self.db.commit()
         return new_email_otp.otp_code
 
     def send_otp(self, token: str):
-        user = self.user_service.get_user_from_token(token)
-        email_otp = self.create_email_otp(token)
-        return {
-            "status": "success",
-            "message": "OTP Sent Successfully",
-            "otp": email_otp,
-        }
+        self.create_email_otp(token)
+        response = {"status": "success", "message": "OTP sent successfully"}
+        if settings.debug_return_otp:
+            otp_row = (
+                self.db.query(EmailOTP)
+                .filter(EmailOTP.is_used == False)
+                .order_by(EmailOTP.id.desc())
+                .first()
+            )
+            if otp_row is not None:
+                response["otp"] = otp_row.otp_code
+        return response
 
     def verify_otp(self, otp, token: str):
         user = self.user_service.get_user_from_token(token)

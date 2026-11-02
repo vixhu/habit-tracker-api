@@ -16,7 +16,7 @@ def create_habit(
     return habit_service.create_habit(habit_data, token)
 
 
-@router.post("/{id}", response_model=HabitResponse)
+@router.get("/{id}", response_model=HabitResponse)
 def get_habit_by_id(
     id: int,
     token: str = Depends(oauth2_scheme),
