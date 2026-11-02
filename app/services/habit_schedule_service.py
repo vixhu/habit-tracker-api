@@ -1,3 +1,4 @@
+from app.schemas.habit_schedule import HabitScheduleCreate
 from app.schemas.habit_schedule import HabitScheduleReplace
 from app.schemas.habit_schedule import HabitScheduleUpdate
 from app.services.validation_service import get_validation_service
@@ -29,18 +30,23 @@ class HabitScheduleService:
         self.habit_service = habit_service
         self.validation_service = validation_service
 
-    def create_habit_schedule(self, habit_schedule : HabitSchedule, token):
-        user = self.user_service.get_user_from_token(token)
-        self.validation_service.validate_schedule(habit_schedule)
+    def create_habit_schedule(self, habit_schedule : HabitScheduleCreate, token):
+        user_id = self.user_service.token_service.verify_access_token(token)
+        user = self.user_service.get_user_by_id(int(user_id))
+        self.validation_service.validate_schedule_days(habit_schedule.day_of_week)
+        self.validation_service.validate_schedule_time(habit_schedule.target_time)
         habit = self.validation_service.check_if_user_habit_exists(habit_schedule.habit_id, token)
 
+        now = datetime.now(timezone.utc)
         new_habit_schedule = HabitSchedule(
             habit_id = habit.id,
             day_of_week = habit_schedule.day_of_week,
             target_time = habit_schedule.target_time,
-            is_active = 1,
-            created_at = datetime.now(timezone.utc),
+            is_active = True,
+            created_at = now,
             created_by = user.id,
+            updated_at = now,
+            updated_by = user.id,
         )
         self.db.add(new_habit_schedule)
         self.db.commit()

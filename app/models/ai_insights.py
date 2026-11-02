@@ -12,7 +12,7 @@ class AIInsight(Base):
     title = Column(String(255), nullable = False)
     content = Column(String(1000), nullable = False)
 
-    metadata = Column(JSON, nullable = False)
+    insight_metadata = Column("metadata", JSON, nullable=False)
     generated_at = Column(DateTime, nullable = False)
     expires_at = Column(DateTime, nullable = False)
     is_read = Column(Boolean, nullable = False, default = False)

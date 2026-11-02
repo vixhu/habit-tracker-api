@@ -2,10 +2,11 @@ from app.services.token_service import oauth2_scheme
 from app.services.token_service import get_token_service
 from app.services.token_service import TokenService
 from datetime import datetime
+from typing import List
+
+from app.schemas.habit_schedule import HabitScheduleCreate
 from app.schemas.habit_schedule import HabitScheduleReplace
 from app.schemas.habit_schedule import HabitScheduleResponse
-from ast import List
-from app.models.habit_schedules import HabitSchedule
 from fastapi import Depends
 from fastapi import APIRouter
 from app.services.habit_schedule_service import get_habit_schedule_service
@@ -28,7 +29,7 @@ def get_habit_schedule_by_id(
 
 @router.post("/create")
 def create_habit_schedule(
-    habit_schedule : HabitSchedule,
+    habit_schedule : HabitScheduleCreate,
     token : str = Depends(oauth2_scheme),
     habit_schedule_service : HabitScheduleService = Depends(get_habit_schedule_service)):
     return habit_schedule_service.create_habit_schedule(habit_schedule, token)
