@@ -1,7 +1,5 @@
 from app.services.token_service import oauth2_scheme
 from app.schemas.users import UserUpdate
-from app.services.token_service import TokenService
-from app.services.token_service import get_token_service
 from app.services.user_service import get_user_service
 from fastapi import Depends
 from app.services.user_service import UserService

@@ -1,9 +1,5 @@
-__pycache__/database.cpython-313.pyc
-__pycache__/config.cpython-313.pyc
-/app/models/__pycache__
-app/services/__pycache__/user_service.cpython-313.pyc
-/app/schemas/__pycache__
-/app/services/__pycache__
-app/api/__pycache__/habit_completion.cpython-313.pyc
-/__pycache__
-/app/api/__pycache__
+__pycache__/
+*.py[cod]
+.env
+.venv/
+test.db

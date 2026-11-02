@@ -62,17 +62,21 @@ class UserService:
             "habits" : habits
         }
     
-    def get_profile(self, username : str):
-        user = self.db.query(User).filter(User.username == username).first()
-        if user is None:
+    def get_profile(self, username: str, token: str):
+        user = self.get_user_from_token(token)
+        profile = self.db.query(User).filter(User.username == username).first()
+        if profile is None:
             raise HTTPException(status_code=404, detail="User not found")
-        return user
-        
+        if profile.id != user.id:
+            raise HTTPException(status_code=403, detail="You are not authorized to view this profile")
+        return profile
+
     def get_user_from_token(self, token):
-        user = self.token_service.verify_access_token(token)
-        if user is None:
+        raw = token.credentials if hasattr(token, "credentials") else token
+        user_id = self.token_service.verify_access_token(raw)
+        if user_id is None:
             raise HTTPException(status_code=404, detail="User not found")
-        return user
+        return self.get_user_by_id(int(user_id))
         
     def update_email(self, email : str, token):
         user = self.get_user_from_token(token)

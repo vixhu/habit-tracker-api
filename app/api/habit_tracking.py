@@ -2,8 +2,6 @@ from app.services.token_service import oauth2_scheme
 from datetime import date
 from app.services.habit_tracking_service import HabitTrackingService
 from app.services.habit_tracking_service import get_habit_tracking_service
-from app.services.token_service import TokenService
-from app.services.token_service import get_token_service
 from fastapi import APIRouter
 from fastapi import Depends
 

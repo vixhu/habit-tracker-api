@@ -8,7 +8,6 @@ from app.models.habit_completions import HabitCompletion
 from app.models.habit_events import HabitEvent
 from app.models.habit_schedules import HabitSchedule
 from app.models.habits import Habit
-from app.models.user_settings import UserSetting
 from app.schemas.dashboard import (
     AtRiskHabitItem,
     AtRiskHabitsResponse,
@@ -28,10 +27,20 @@ from app.schemas.dashboard import (
     WeeklyHabitSummary,
 )
 from app.schemas.streak import DayStatus
-from app.services.streak_service import (
+from app.services.habit_day_utils import (
+    active_habits,
+    batch_completions,
+    batch_event_dates,
+    batch_schedules,
+    day_status_for_habit,
+    first_day_of_week,
+    is_scheduled_on_date,
+    schedule_weekdays,
+    validate_date_range,
+)
+from app.services.streak_calculator import (
     InternalDayStatus,
     completion_rate,
-    day_status_for_date,
     is_streak_success,
     scheduled_dates,
     streak_length_backward,
@@ -56,55 +65,25 @@ class BatchContext:
     skipped: set[tuple[int, date]]
     missed: set[tuple[int, date]]
 
-    def schedule_weekdays(self, habit_id: int) -> set[int]:
-        rows = self.schedules_by_habit.get(habit_id, [])
-        return {row.day_of_week for row in rows if row.is_active}
+    def schedule_weekdays_for(self, habit_id: int) -> set[int]:
+        return schedule_weekdays(self.schedules_by_habit, habit_id)
 
     def is_scheduled_on_date(self, habit: Habit, d: date) -> bool:
-        if d < habit.start_date:
-            return False
-        if habit.end_date is not None and d > habit.end_date:
-            return False
-        return d.weekday() in self.schedule_weekdays(habit.id)
-
-    def completion_dates_for_habit(self, habit_id: int, from_date: date, to_date: date) -> set[date]:
-        return {
-            d
-            for (hid, d) in self.completions.keys()
-            if hid == habit_id and from_date <= d <= to_date
-        }
-
-    def skipped_dates_for_habit(self, habit_id: int, from_date: date, to_date: date) -> set[date]:
-        return {
-            d
-            for (hid, d) in self.skipped
-            if hid == habit_id and from_date <= d <= to_date
-        }
-
-    def missed_dates_for_habit(self, habit_id: int, from_date: date, to_date: date) -> set[date]:
-        return {
-            d
-            for (hid, d) in self.missed
-            if hid == habit_id and from_date <= d <= to_date
-        }
+        return is_scheduled_on_date(habit, self.schedule_weekdays_for(habit.id), d)
 
     def day_status(self, habit: Habit, d: date) -> InternalDayStatus:
-        if not self.is_scheduled_on_date(habit, d):
-            return InternalDayStatus.NOT_SCHEDULED
-        completion_dates = {d for (hid, day) in self.completions if hid == habit.id and day == d}
-        skipped_dates = {d for (hid, day) in self.skipped if hid == habit.id and day == d}
-        missed_dates = {d for (hid, day) in self.missed if hid == habit.id and day == d}
-        return day_status_for_date(
+        return day_status_for_habit(
+            habit,
             d,
-            is_scheduled=True,
-            user_today_value=self.today,
-            completion_dates=completion_dates,
-            skipped_dates=skipped_dates,
-            missed_dates=missed_dates,
+            today=self.today,
+            completions=self.completions,
+            skipped=self.skipped,
+            missed=self.missed,
+            schedule_weekdays=self.schedule_weekdays_for(habit.id),
         )
 
     def current_streak(self, habit: Habit, as_of: date) -> int:
-        weekdays = self.schedule_weekdays(habit.id)
+        weekdays = self.schedule_weekdays_for(habit.id)
         life_end = habit.end_date or as_of
         end = max(as_of, life_end) if habit.end_date else as_of
         scheduled = scheduled_dates(habit, weekdays, habit.start_date, end)
@@ -136,98 +115,7 @@ class DashboardService:
         self.validation_service = validation_service
 
     def _get_user(self, token: str):
-        user_id = self.user_service.token_service.verify_access_token(token)
-        return self.user_service.get_user_by_id(int(user_id))
-
-    def _active_habits(self, user_id: int) -> list[Habit]:
-        return (
-            self.db.query(Habit)
-            .filter(
-                Habit.user_id == user_id,
-                Habit.is_active == True,
-                Habit.is_archived == False,
-                Habit.is_completed == False,
-            )
-            .all()
-        )
-
-    def _first_day_of_week(self, user_id: int) -> int:
-        settings = (
-            self.db.query(UserSetting).filter(UserSetting.user_id == user_id).first()
-        )
-        if settings is None:
-            return 0
-        return settings.first_day_of_week
-
-    def _batch_schedules(self, habit_ids: list[int]) -> dict[int, list[HabitSchedule]]:
-        if not habit_ids:
-            return {}
-        rows = (
-            self.db.query(HabitSchedule)
-            .filter(HabitSchedule.habit_id.in_(habit_ids))
-            .all()
-        )
-        result: dict[int, list[HabitSchedule]] = {}
-        for row in rows:
-            result.setdefault(row.habit_id, []).append(row)
-        return result
-
-    def _batch_completions(
-        self,
-        user_id: int,
-        habit_ids: list[int],
-        from_date: date,
-        to_date: date,
-    ) -> dict[tuple[int, date], HabitCompletion]:
-        if not habit_ids:
-            return {}
-        rows = (
-            self.db.query(HabitCompletion)
-            .filter(
-                HabitCompletion.user_id == user_id,
-                HabitCompletion.habit_id.in_(habit_ids),
-                HabitCompletion.completion_date >= from_date,
-                HabitCompletion.completion_date <= to_date,
-            )
-            .all()
-        )
-        return {(row.habit_id, row.completion_date): row for row in rows}
-
-    def _batch_events(
-        self,
-        user,
-        user_id: int,
-        habit_ids: list[int],
-        from_date: date,
-        to_date: date,
-    ) -> tuple[set[tuple[int, date]], set[tuple[int, date]]]:
-        if not habit_ids:
-            return set(), set()
-        rows = (
-            self.db.query(HabitEvent)
-            .filter(
-                HabitEvent.user_id == user_id,
-                HabitEvent.habit_id.in_(habit_ids),
-                HabitEvent.event_type.in_(["skipped", "missed"]),
-            )
-            .all()
-        )
-        tz = user_timezone(user)
-        skipped: set[tuple[int, date]] = set()
-        missed: set[tuple[int, date]] = set()
-        for row in rows:
-            event_day = row.event_date
-            if event_day.tzinfo is None:
-                event_day = event_day.replace(tzinfo=timezone.utc)
-            local_day = event_day.astimezone(tz).date()
-            if local_day < from_date or local_day > to_date:
-                continue
-            key = (row.habit_id, local_day)
-            if row.event_type == "skipped":
-                skipped.add(key)
-            else:
-                missed.add(key)
-        return skipped, missed
+        return self.user_service.get_user_from_token(token)
 
     def _load_batch_context(
         self,
@@ -236,15 +124,12 @@ class DashboardService:
         from_date: date,
         to_date: date,
     ) -> BatchContext:
-        self.validation_service.validate_schedule_date(from_date)
-        self.validation_service.validate_schedule_date(to_date)
-        if from_date > to_date:
-            raise HTTPException(status_code=400, detail="from_date must be on or before to_date")
+        validate_date_range(self.validation_service, from_date, to_date)
 
         habit_ids = [h.id for h in habits]
-        schedules = self._batch_schedules(habit_ids)
-        completions = self._batch_completions(user.id, habit_ids, from_date, to_date)
-        skipped, missed = self._batch_events(user, user.id, habit_ids, from_date, to_date)
+        schedules = batch_schedules(self.db, habit_ids)
+        completions = batch_completions(self.db, user.id, habit_ids, from_date, to_date)
+        skipped, missed = batch_event_dates(self.db, user, habit_ids, from_date, to_date)
         return BatchContext(
             user=user,
             today=user_today(user),
@@ -324,7 +209,7 @@ class DashboardService:
     ) -> TodaysDashboardResponse:
         user = self._get_user(token)
         d = self._resolve_date(user, reference_date)
-        habits = self._active_habits(user.id)
+        habits = active_habits(self.db, user.id)
         streak_from = min((h.start_date for h in habits), default=d)
         ctx = self._load_batch_context(user, habits, streak_from, d)
 
@@ -356,7 +241,7 @@ class DashboardService:
                 )
             )
 
-        first_dow = self._first_day_of_week(user.id)
+        first_dow = first_day_of_week(self.db, user.id)
         week_start, week_end = week_bounds(d, first_dow)
         week_ctx = self._load_batch_context(user, habits, week_start, week_end)
         weekly_rate = self._weekly_rate_through_date(week_ctx, week_start, week_end, d)
@@ -379,7 +264,7 @@ class DashboardService:
     ) -> DailyHabitsStreakResponse:
         user = self._get_user(token)
         d = self._resolve_date(user, reference_date)
-        habits = self._active_habits(user.id)
+        habits = active_habits(self.db, user.id)
         streak_from = min((h.start_date for h in habits), default=d)
         ctx = self._load_batch_context(user, habits, streak_from, d)
 
@@ -405,7 +290,7 @@ class DashboardService:
     ) -> TodaysCompletionsSummary:
         user = self._get_user(token)
         d = self._resolve_date(user, reference_date)
-        habits = self._active_habits(user.id)
+        habits = active_habits(self.db, user.id)
         ctx = self._load_batch_context(user, habits, d, d)
         return self._summary_for_date(ctx, d)
 
@@ -416,10 +301,10 @@ class DashboardService:
         today = user_today(user)
         anchor = week_start or today
         self.validation_service.validate_schedule_date(anchor)
-        first_dow = self._first_day_of_week(user.id)
+        first_dow = first_day_of_week(self.db, user.id)
         start, end = week_bounds(anchor, first_dow)
 
-        habits = self._active_habits(user.id)
+        habits = active_habits(self.db, user.id)
         ctx = self._load_batch_context(user, habits, start, end)
 
         days: list[WeeklyDaySummary] = []
@@ -448,7 +333,7 @@ class DashboardService:
 
         by_habit: list[WeeklyHabitSummary] = []
         for habit in habits:
-            weekdays = ctx.schedule_weekdays(habit.id)
+            weekdays = ctx.schedule_weekdays_for(habit.id)
             scheduled = scheduled_dates(habit, weekdays, start, end)
             status_by_date = {day: ctx.day_status(habit, day) for day in scheduled}
             scheduled_count, successful, rate = completion_rate(scheduled, status_by_date)
@@ -484,7 +369,7 @@ class DashboardService:
         user = self._get_user(token)
         today = user_today(user)
         to_date = today + timedelta(days=days - 1)
-        habits = self._active_habits(user.id)
+        habits = active_habits(self.db, user.id)
         ctx = self._load_batch_context(user, habits, today, to_date)
 
         items: list[UpcomingHabitItem] = []
@@ -533,7 +418,7 @@ class DashboardService:
         user = self._get_user(token)
         d = self._resolve_date(user, reference_date)
         yesterday = d - timedelta(days=1)
-        habits = self._active_habits(user.id)
+        habits = active_habits(self.db, user.id)
         streak_from = min((h.start_date for h in habits), default=d)
         ctx = self._load_batch_context(user, habits, streak_from, d)
 
@@ -571,7 +456,7 @@ class DashboardService:
             raise HTTPException(status_code=400, detail="limit must be at least 1")
 
         user = self._get_user(token)
-        habits = self._active_habits(user.id)
+        habits = active_habits(self.db, user.id)
         titles = {h.id: h.title for h in habits}
         habit_ids = list(titles.keys())
 

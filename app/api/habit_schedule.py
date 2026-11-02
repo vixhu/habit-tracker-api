@@ -1,6 +1,4 @@
 from app.services.token_service import oauth2_scheme
-from app.services.token_service import get_token_service
-from app.services.token_service import TokenService
 from datetime import datetime
 from typing import List
 

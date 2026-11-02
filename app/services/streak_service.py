@@ -1,25 +1,37 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
-from enum import Enum
-from zoneinfo import ZoneInfo
+from datetime import date, timedelta
 
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.models.habit_completions import HabitCompletion
-from app.models.habit_events import HabitEvent
-from app.models.habit_schedules import HabitSchedule
 from app.models.habits import Habit
-from app.models.user_settings import UserSetting
 from app.schemas.streak import (
     CompletionRateResponse,
     ConsistencyScoreResponse,
     LongestStreakResponse,
     StreakCountResponse,
-    StreakHistoryPoint,
     StreakHistoryResponse,
     WeeklySuccessRateResponse,
+)
+from app.services.habit_day_utils import (
+    batch_completions,
+    batch_event_dates,
+    batch_schedules,
+    build_status_map_for_habit,
+    first_day_of_week,
+    schedule_weekdays,
+    validate_date_range,
+)
+from app.services.streak_calculator import (
+    completion_rate,
+    consistency_score,
+    history_series,
+    longest_streak_segment,
+    scheduled_dates,
+    streak_length_backward,
+    user_today,
+    week_bounds,
 )
 from app.services.user_service import UserService, get_user_service
 from app.services.validation_service import ValidationService, get_validation_service
@@ -27,208 +39,13 @@ from database import get_db
 
 DEFAULT_RANGE_DAYS = 30
 
-
-class InternalDayStatus(str, Enum):
-    SUCCESS = "success"
-    FAILURE = "failure"
-    SKIPPED = "skipped"
-    NOT_SCHEDULED = "not_scheduled"
-    PENDING = "pending"
-
-
-def user_timezone(user) -> ZoneInfo:
-    try:
-        return ZoneInfo(user.timezone)
-    except Exception:
-        return ZoneInfo("UTC")
-
-
-def user_today(user) -> date:
-    return datetime.now(timezone.utc).astimezone(user_timezone(user)).date()
-
-
-def scheduled_dates(
-    habit: Habit,
-    schedule_weekdays: set[int],
-    from_date: date,
-    to_date: date,
-) -> list[date]:
-    if to_date < from_date:
-        return []
-    habit_start = habit.start_date
-    habit_end = habit.end_date or to_date
-    window_start = max(from_date, habit_start)
-    window_end = min(to_date, habit_end)
-    if window_end < window_start:
-        return []
-
-    days: list[date] = []
-    current = window_start
-    while current <= window_end:
-        if current.weekday() in schedule_weekdays:
-            days.append(current)
-        current += timedelta(days=1)
-    return days
-
-
-def day_status_for_date(
-    d: date,
-    *,
-    is_scheduled: bool,
-    user_today_value: date,
-    completion_dates: set[date],
-    skipped_dates: set[date],
-    missed_dates: set[date],
-) -> InternalDayStatus:
-    if not is_scheduled:
-        return InternalDayStatus.NOT_SCHEDULED
-    if d in completion_dates:
-        return InternalDayStatus.SUCCESS
-    if d in skipped_dates:
-        return InternalDayStatus.SKIPPED
-    if d in missed_dates:
-        return InternalDayStatus.FAILURE
-    if d > user_today_value:
-        return InternalDayStatus.NOT_SCHEDULED
-    if d == user_today_value:
-        return InternalDayStatus.PENDING
-    return InternalDayStatus.FAILURE
-
-
-def is_streak_success(status: InternalDayStatus) -> bool:
-    return status in (InternalDayStatus.SUCCESS, InternalDayStatus.SKIPPED)
-
-
-def streak_length_backward(
-    scheduled_sorted: list[date],
-    status_by_date: dict[date, InternalDayStatus],
-    as_of_date: date,
-    user_today_value: date,
-) -> int:
-    scheduled_set = set(scheduled_sorted)
-    effective_end = as_of_date
-    if as_of_date in scheduled_set:
-        end_status = status_by_date.get(as_of_date, InternalDayStatus.FAILURE)
-        if end_status == InternalDayStatus.PENDING:
-            effective_end = as_of_date - timedelta(days=1)
-
-    if effective_end < scheduled_sorted[0] if scheduled_sorted else True:
-        return 0
-
-    streak = 0
-    current = effective_end
-    while current >= (scheduled_sorted[0] if scheduled_sorted else current):
-        if current not in scheduled_set:
-            current -= timedelta(days=1)
-            continue
-        status = status_by_date.get(current, InternalDayStatus.FAILURE)
-        if status == InternalDayStatus.PENDING and current == user_today_value:
-            current -= timedelta(days=1)
-            continue
-        if is_streak_success(status):
-            streak += 1
-            current -= timedelta(days=1)
-            continue
-        break
-    return streak
-
-
-def longest_streak_segment(
-    scheduled_sorted: list[date],
-    status_by_date: dict[date, InternalDayStatus],
-) -> tuple[int, date | None, date | None]:
-    best = 0
-    best_start: date | None = None
-    best_end: date | None = None
-    current = 0
-    segment_start: date | None = None
-
-    for d in scheduled_sorted:
-        status = status_by_date.get(d, InternalDayStatus.FAILURE)
-        if is_streak_success(status):
-            if current == 0:
-                segment_start = d
-            current += 1
-            if current > best:
-                best = current
-                best_start = segment_start
-                best_end = d
-        else:
-            current = 0
-            segment_start = None
-
-    return best, best_start, best_end
-
-
-def history_series(
-    from_date: date,
-    to_date: date,
-    scheduled_sorted: list[date],
-    status_by_date: dict[date, InternalDayStatus],
-    user_today_value: date,
-) -> list[StreakHistoryPoint]:
-    scheduled_set = set(scheduled_sorted)
-    points: list[StreakHistoryPoint] = []
-    current = from_date
-    while current <= to_date:
-        if current in scheduled_set:
-            status = status_by_date.get(current, InternalDayStatus.FAILURE)
-            streak_len = streak_length_backward(
-                scheduled_sorted,
-                status_by_date,
-                current,
-                user_today_value,
-            )
-            points.append(
-                StreakHistoryPoint(
-                    date=current,
-                    streak_length=streak_len,
-                    day_status=status.value,
-                )
-            )
-        else:
-            points.append(
-                StreakHistoryPoint(
-                    date=current,
-                    streak_length=0,
-                    day_status=InternalDayStatus.NOT_SCHEDULED.value,
-                )
-            )
-        current += timedelta(days=1)
-    return points
-
-
-def completion_rate(
-    scheduled_sorted: list[date],
-    status_by_date: dict[date, InternalDayStatus],
-) -> tuple[int, int, float]:
-    scheduled_count = len(scheduled_sorted)
-    if scheduled_count == 0:
-        return 0, 0, 0.0
-    successful = sum(
-        1
-        for d in scheduled_sorted
-        if is_streak_success(status_by_date.get(d, InternalDayStatus.FAILURE))
-    )
-    return scheduled_count, successful, successful / scheduled_count
-
-
-def consistency_score(
-    scheduled_count: int,
-    rate: float,
-    streak_at_end: int,
-) -> int:
-    if scheduled_count == 0:
-        return 0
-    raw = 100 * (0.7 * rate + 0.3 * (streak_at_end / max(1, scheduled_count)))
-    return min(100, round(raw))
-
-
-def week_bounds(week_start: date, first_day_of_week: int) -> tuple[date, date]:
-    offset = (week_start.weekday() - first_day_of_week) % 7
-    start = week_start - timedelta(days=offset)
-    end = start + timedelta(days=6)
-    return start, end
+# Re-export calculator symbols for existing imports from streak_service.
+from app.services.streak_calculator import (  # noqa: E402,F401
+    InternalDayStatus,
+    day_status_for_date,
+    is_streak_success,
+    user_timezone,
+)
 
 
 class StreakService:
@@ -243,8 +60,7 @@ class StreakService:
         self.validation_service = validation_service
 
     def _get_user(self, token: str):
-        user_id = self.user_service.token_service.verify_access_token(token)
-        return self.user_service.get_user_by_id(int(user_id))
+        return self.user_service.get_user_from_token(token)
 
     def _get_habit(self, habit_id: int, token: str) -> tuple:
         user = self._get_user(token)
@@ -258,23 +74,7 @@ class StreakService:
         return user, habit
 
     def _first_day_of_week(self, user_id: int) -> int:
-        settings = (
-            self.db.query(UserSetting).filter(UserSetting.user_id == user_id).first()
-        )
-        if settings is None:
-            return 0
-        return settings.first_day_of_week
-
-    def _schedule_weekdays(self, habit_id: int) -> set[int]:
-        rows = (
-            self.db.query(HabitSchedule)
-            .filter(
-                HabitSchedule.habit_id == habit_id,
-                HabitSchedule.is_active == True,
-            )
-            .all()
-        )
-        return {row.day_of_week for row in rows}
+        return first_day_of_week(self.db, user_id)
 
     def _load_context(
         self,
@@ -283,61 +83,26 @@ class StreakService:
         from_date: date,
         to_date: date,
     ):
-        self.validation_service.validate_schedule_date(from_date)
-        self.validation_service.validate_schedule_date(to_date)
-        if from_date > to_date:
-            raise HTTPException(status_code=400, detail="from_date must be on or before to_date")
+        validate_date_range(self.validation_service, from_date, to_date)
 
-        schedule_weekdays = self._schedule_weekdays(habit.id)
-        scheduled = scheduled_dates(habit, schedule_weekdays, from_date, to_date)
+        schedules = batch_schedules(self.db, [habit.id])
+        weekdays = schedule_weekdays(schedules, habit.id)
+        scheduled = scheduled_dates(habit, weekdays, from_date, to_date)
 
-        completions = (
-            self.db.query(HabitCompletion)
-            .filter(
-                HabitCompletion.user_id == user.id,
-                HabitCompletion.habit_id == habit.id,
-                HabitCompletion.completion_date >= from_date,
-                HabitCompletion.completion_date <= to_date,
-            )
-            .all()
-        )
-        completion_dates = {row.completion_date for row in completions}
-
-        events = (
-            self.db.query(HabitEvent)
-            .filter(
-                HabitEvent.user_id == user.id,
-                HabitEvent.habit_id == habit.id,
-                HabitEvent.event_type.in_(["skipped", "missed"]),
-            )
-            .all()
-        )
-        tz = user_timezone(user)
-        skipped_dates: set[date] = set()
-        missed_dates: set[date] = set()
-        for event in events:
-            event_day = event.event_date
-            if event_day.tzinfo is None:
-                event_day = event_day.replace(tzinfo=timezone.utc)
-            local_day = event_day.astimezone(tz).date()
-            if local_day < from_date or local_day > to_date:
-                continue
-            if event.event_type == "skipped":
-                skipped_dates.add(local_day)
-            elif event.event_type == "missed":
-                missed_dates.add(local_day)
+        completions = batch_completions(self.db, user.id, [habit.id], from_date, to_date)
+        skipped, missed = batch_event_dates(self.db, user, [habit.id], from_date, to_date)
 
         today = user_today(user)
-        status_by_date: dict[date, InternalDayStatus] = {}
-        for d in scheduled:
-            status_by_date[d] = day_status_for_date(
-                d,
-                is_scheduled=True,
-                user_today_value=today,
-                completion_dates=completion_dates,
-                skipped_dates=skipped_dates,
-                missed_dates=missed_dates,
-            )
+        status_by_date = build_status_map_for_habit(
+            habit,
+            weekdays,
+            from_date,
+            to_date,
+            today,
+            completions,
+            skipped,
+            missed,
+        )
 
         return scheduled, status_by_date, today
 

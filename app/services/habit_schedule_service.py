@@ -31,8 +31,7 @@ class HabitScheduleService:
         self.validation_service = validation_service
 
     def create_habit_schedule(self, habit_schedule : HabitScheduleCreate, token):
-        user_id = self.user_service.token_service.verify_access_token(token)
-        user = self.user_service.get_user_by_id(int(user_id))
+        user = self.user_service.get_user_from_token(token)
         self.validation_service.validate_schedule_days(habit_schedule.day_of_week)
         self.validation_service.validate_schedule_time(habit_schedule.target_time)
         habit = self.validation_service.check_if_user_habit_exists(habit_schedule.habit_id, token)

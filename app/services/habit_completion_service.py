@@ -38,11 +38,9 @@ class HabitCompletionService:
         return completed_at.astimezone(self._user_timezone(user)).date()
 
     def complete_habit(self, habit_completion_data : HabitCompletionCreate, token):
-        user_id = self.user_service.token_service.verify_access_token(token)
-        user = self.user_service.get_user_by_id(int(user_id))
+        user = self.user_service.get_user_from_token(token)
         self.validation_service.validate_completion(habit_completion_data)
         habit = self.validation_service.check_if_user_habit_exists(habit_completion_data.habit_id, token)
-        self.validation_service.validate_completion(habit_completion_data)
 
         completed_at = habit_completion_data.completed_at
         if completed_at.tzinfo is None:
@@ -123,13 +121,8 @@ class HabitCompletionService:
         return habit_completions
 
     def get_daily_completions(self, date : date, token):
-        user = self.user_service.get_user_from_token(token)
         self.validation_service.validate_schedule_date(date)
-
-        habit_completions = self.db.query(HabitCompletion).filter(
-            HabitCompletion.user_id == user.id,
-            HabitCompletion.completion_date == date).all()
-        return habit_completions
+        return self.get_completion_by_date(date, token)
 
     def get_completions_by_date_range(self, from_date: date, to_date: date, token):
         user = self.user_service.get_user_from_token(token)

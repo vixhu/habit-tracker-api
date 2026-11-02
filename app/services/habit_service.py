@@ -8,15 +8,19 @@ from datetime import timezone
 from app.schemas.habits import HabitCreate
 from app.models.habits import Habit
 from app.services.user_service import UserService
+from app.services.validation_service import ValidationService
+from app.services.validation_service import get_validation_service
 from sqlalchemy.orm import Session
 
 class HabitService:
     def __init__(self, 
         db : Session,
-        user_service : UserService):
+        user_service : UserService,
+        validation_service: ValidationService):
 
         self.db = db
         self.user_service = user_service
+        self.validation_service = validation_service
 
     def create_habit(self, habit_data : HabitCreate , token):
         user = self.user_service.get_user_from_token(token)
@@ -134,6 +138,8 @@ class HabitService:
 
 def get_habit_service(
     db : Session = Depends(get_db),
-    user_service : UserService = Depends(get_user_service)) -> HabitService:
+    user_service : UserService = Depends(get_user_service),
+    validation_service: ValidationService = Depends(get_validation_service),
+) -> HabitService:
     
-    return HabitService(db, user_service)
+    return HabitService(db, user_service, validation_service)

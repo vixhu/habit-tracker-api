@@ -1,6 +1,4 @@
 from app.services.token_service import oauth2_scheme
-from app.services.token_service import get_token_service
-from app.services.token_service import TokenService
 from app.schemas.user_settings import UserSettingsRequest
 from app.schemas.user_settings import UserSettingsResponse
 from app.services.user_settings import UserSettingsService

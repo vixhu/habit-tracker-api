@@ -1,6 +1,4 @@
 from app.services.token_service import oauth2_scheme
-from app.services.token_service import get_token_service
-from app.services.token_service import TokenService
 from app.schemas.habits import HabitUpdate
 from app.schemas.habits import HabitResponse
 from app.services.habit_service import get_habit_service
