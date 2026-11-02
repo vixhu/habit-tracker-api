@@ -8,6 +8,7 @@ from database import get_db
 from fastapi import HTTPException
 from app.models.users import User
 from sqlalchemy.orm import Session
+from app.services.token_service import TokenService
 
 class ValidationService:
     def __init__(self, db:Session):
@@ -25,16 +26,19 @@ class ValidationService:
             raise HTTPException(status_code=400, detail="Email already exists")
         return False
 
+    def _user_id_from_token(self, token) -> int:
+        return int(TokenService.verify_access_token(token))
+
     def check_if_user_habit_exists(self, habit_id, token):
-        user = self.user_service.get_user_from_token(token)
-        habit = self.db.query(Habit).filter(Habit.id == habit_id, Habit.user_id == user.id).first()
+        user_id = self._user_id_from_token(token)
+        habit = self.db.query(Habit).filter(Habit.id == habit_id, Habit.user_id == user_id).first()
         if habit is None:
             raise HTTPException(status_code=404, detail="Habit not found")
         return habit
         
     def check_if_user_habit_schedule_exists(self, id, token):
-        user = self.user_service.get_user_from_token(token)
-        habit_schedule = self.db.query(HabitSchedule).filter(HabitSchedule.id == id, HabitSchedule.user_id == user.id).first()
+        user_id = self._user_id_from_token(token)
+        habit_schedule = self.db.query(HabitSchedule).filter(HabitSchedule.id == id, HabitSchedule.user_id == user_id).first()
         if habit_schedule is None:
             raise HTTPException(status_code=404, detail="Habit schedule not found")
         return habit_schedule
@@ -83,10 +87,10 @@ class ValidationService:
         return True
 
     def check_if_user_habit_completion_exists(self, id, token):
-        user = self.user_service.get_user_from_token(token)
+        user_id = self._user_id_from_token(token)
         habit_completion = self.db.query(HabitCompletion).filter(
             HabitCompletion.id == id, 
-            HabitCompletion.user_id == user.id).first()
+            HabitCompletion.user_id == user_id).first()
         if habit_completion is None:
             raise HTTPException(status_code=404, detail="Habit completion not found")
         return habit_completion
