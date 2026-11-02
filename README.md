@@ -66,6 +66,6 @@ pytest
 | Public profiles | `/public/{username}` |
 | Health | `/health` |
 
-## Future / unused models
+## Planned models (no REST API yet)
 
-ORM models exist without REST APIs yet: subscriptions, payments, plans, challenges, habit templates/categories, legal pages, habit reminders, AI insights CRUD.
+ORM definitions exist for future features: subscriptions, payments, plans, challenges, habit templates/categories, legal pages, habit reminders. `habit_misses` is legacy; tracking uses `habit_events`. AI insights are read in the dashboard only (no CRUD API).
