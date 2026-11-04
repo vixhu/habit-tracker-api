@@ -21,8 +21,16 @@ import app.models.subscriptions  # noqa: F401
 import app.models.user_sessions  # noqa: F401
 import app.models.user_settings  # noqa: F401
 import app.models.users  # noqa: F401
+from sqlalchemy.exc import OperationalError
+
 from database import Base, engine
 
 
 def ensure_tables() -> None:
-    Base.metadata.create_all(bind=engine)
+    # D1 rejects the PRAGMA table_info checks SQLAlchemy uses for checkfirst.
+    for table in Base.metadata.sorted_tables:
+        try:
+            table.create(bind=engine, checkfirst=False)
+        except OperationalError as exc:
+            if "already exists" not in str(exc).lower():
+                raise

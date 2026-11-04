@@ -2,8 +2,10 @@ import os
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from config import settings
+from d1_bridge import connect as connect_d1
 
 
 def resolve_database_url(url: str) -> str:
@@ -16,13 +18,24 @@ def resolve_database_url(url: str) -> str:
     return url
 
 
-database_url = resolve_database_url(settings.database_url)
+def _engine():
+    bridge_url = (settings.d1_bridge_url or "").strip()
+    bridge_secret = (settings.d1_bridge_secret or "").strip()
+    if bridge_url and bridge_secret:
+        return create_engine(
+            "sqlite://",
+            creator=lambda: connect_d1(bridge_url, bridge_secret),
+            poolclass=NullPool,
+        )
 
-engine_kwargs: dict = {}
-if database_url.startswith("sqlite"):
-    engine_kwargs["connect_args"] = {"check_same_thread": False}
+    database_url = resolve_database_url(settings.database_url)
+    engine_kwargs: dict = {"poolclass": NullPool}
+    if database_url.startswith("sqlite"):
+        engine_kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}
+    return create_engine(database_url, **engine_kwargs)
 
-engine = create_engine(database_url, **engine_kwargs)
+
+engine = _engine()
 
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
 

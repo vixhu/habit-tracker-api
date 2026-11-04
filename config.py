@@ -6,6 +6,9 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./habit_tracker.db"
     cloudflare_d1_database_id: str = "a8d25c23-b702-4313-a18f-f99dc2e5daf7"
     cloudflare_d1_database_name: str = "habit-tracker"
+    # Persistent database. When both are set, SQLAlchemy talks to D1 through the bridge worker.
+    d1_bridge_url: str = ""
+    d1_bridge_secret: str = ""
     access_secret: str = "change-me-access"
     refresh_secret: str = "change-me-refresh"
     temp_secret: str = "change-me-temp"

@@ -1,7 +1,9 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.auth import router as auth_router
 from app.api.dashboard import router as dashboard_router
@@ -45,6 +47,12 @@ app.include_router(streaks_router)
 app.include_router(user_settings_router)
 app.include_router(users_router)
 app.include_router(public_router)
+
+
+@app.exception_handler(SQLAlchemyError)
+async def database_error(_request: Request, exc: SQLAlchemyError):
+    message = str(exc).split("\n", 1)[0][:300] or "Database error"
+    return JSONResponse(status_code=500, content={"detail": message})
 
 
 @app.get("/health")

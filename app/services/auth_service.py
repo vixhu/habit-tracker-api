@@ -66,10 +66,15 @@ class AuthService:
 
     def login_user(self, username: str, password: str):
         user = self.db.query(User).filter(User.username == username).first()
+        if user is None and "@" in username:
+            user = self.db.query(User).filter(User.email == username).first()
         if user is None:
             raise HTTPException(status_code=404, detail="User not found")
-        if not self.password_service.verify_password(password, user.password):
+        stored = user.password or ""
+        if not self.password_service.verify_password(password, stored):
             raise HTTPException(status_code=401, detail="Invalid password")
+        if not stored.startswith("$2"):
+            user.password = self.password_service.hash_password(password)
         user.last_login_at = datetime.now(timezone.utc)
         self.db.commit()
         role = "admin" if user.is_admin else "user"

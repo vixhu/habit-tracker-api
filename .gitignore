@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 .env
+.vercel/
 .venv/
 test.db
 .ruff_cache/
@@ -8,3 +9,6 @@ test.db
 .wrangler/
 node_modules/
 .env.example
+
+.vercel
+.env*

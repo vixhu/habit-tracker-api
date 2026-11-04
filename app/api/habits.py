@@ -16,6 +16,30 @@ def create_habit(
     return habit_service.create_habit(habit_data, token)
 
 
+@router.get("/get-all", response_model=list[HabitResponse])
+def get_all_habits(
+    token: str = Depends(oauth2_scheme),
+    habit_service: HabitService = Depends(get_habit_service),
+):
+    return habit_service.get_all_habits(token)
+
+
+@router.get("/get-archive")
+def get_archived_habits(
+    token: str = Depends(oauth2_scheme),
+    habit_service: HabitService = Depends(get_habit_service),
+):
+    return habit_service.get_archived_habits(token)
+
+
+@router.get("/get-completed")
+def get_completed_habits(
+    token: str = Depends(oauth2_scheme),
+    habit_service: HabitService = Depends(get_habit_service),
+):
+    return habit_service.get_completed_habits(token)
+
+
 @router.get("/{id}", response_model=HabitResponse)
 def get_habit_by_id(
     id: int,
@@ -23,14 +47,6 @@ def get_habit_by_id(
     habit_service: HabitService = Depends(get_habit_service),
 ):
     return habit_service.get_habit_by_id(id, token)
-
-
-@router.get("/get-all", response_model=list[HabitResponse])
-def get_all_habits(
-    token: str = Depends(oauth2_scheme),
-    habit_service: HabitService = Depends(get_habit_service),
-):
-    return habit_service.get_all_habits(token)
 
 
 @router.put("/update")
@@ -67,19 +83,3 @@ def delete_habit(
     habit_service: HabitService = Depends(get_habit_service),
 ):
     return habit_service.delete_habit(id, token)
-
-
-@router.get("/get-archive")
-def get_archived_habits(
-    token: str = Depends(oauth2_scheme),
-    habit_service: HabitService = Depends(get_habit_service),
-):
-    return habit_service.get_archived_habits(token)
-
-
-@router.get("/get-completed")
-def get_completed_habits(
-    token: str = Depends(oauth2_scheme),
-    habit_service: HabitService = Depends(get_habit_service),
-):
-    return habit_service.get_completed_habits(token)

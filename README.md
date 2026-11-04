@@ -51,9 +51,11 @@ Vercel installs Python dependencies from **`pyproject.toml`** (not only `require
 
 **Required** in Vercel → Settings → Environment Variables (enable for **Production** and **Preview**):
 
-- `DATABASE_URL` — must be set (no `.env` on Vercel). For Postgres use the **`postgresql+psycopg://`** scheme (not `psycopg2`). For a quick smoke test only: `sqlite:////tmp/habit_tracker.db` (data is ephemeral).
+- `D1_BRIDGE_URL` and `D1_BRIDGE_SECRET` — persistent D1 via `bridge/`. Without them the API falls back to SQLite, and on Vercel that file is ephemeral, so logins disappear and a cold start can 500.
 - `ACCESS_SECRET`, `REFRESH_SECRET`, `TEMP_SECRET`
 - `DEBUG_RETURN_OTP=false`
+
+`DATABASE_URL` is the local SQLite file when the bridge variables are empty. For Postgres use the **`postgresql+psycopg://`** scheme (not `psycopg2`).
 
 If you see **`500 FUNCTION_INVOCATION_FAILED`**, the function usually crashed while importing the app: missing `DATABASE_URL`, a Postgres URL without the `psycopg` driver, or env vars not applied to the deployment environment. Check **Deployments → … → Runtime Logs**.
 
