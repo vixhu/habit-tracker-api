@@ -1,16 +1,12 @@
+from app.schemas.dashboard import RecentActivityResponse
+from app.schemas.dashboard import AtRiskHabitsResponse
+from app.schemas.dashboard import UpcomingHabitsResponse
+from app.schemas.dashboard import WeeklyDashboardResponse
+from app.schemas.dashboard import TodaysCompletionsSummary
+from app.schemas.dashboard import DailyHabitsStreakResponse
+from app.schemas.dashboard import TodaysDashboardResponse
 from datetime import date
-
 from fastapi import APIRouter, Depends
-
-from app.schemas.dashboard import (
-    AtRiskHabitsResponse,
-    DailyHabitsStreakResponse,
-    RecentActivityResponse,
-    TodaysCompletionsSummary,
-    TodaysDashboardResponse,
-    UpcomingHabitsResponse,
-    WeeklyDashboardResponse,
-)
 from app.services.dashboard_service import DashboardService, get_dashboard_service
 from app.services.token_service import oauth2_scheme
 

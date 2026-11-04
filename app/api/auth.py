@@ -1,14 +1,11 @@
+from app.schemas.auth import VerifyEmailRequest
+from app.schemas.auth import LoginRequest
+from app.schemas.auth import RefreshRequest
+from app.schemas.auth import LogoutAllRequest
+from app.schemas.auth import ForgetPasswordRequest
+from app.schemas.auth import ResetPasswordRequest
+from app.schemas.auth import ChangePasswordRequest
 from fastapi import APIRouter, Depends
-
-from app.schemas.auth import (
-    ChangePasswordRequest,
-    ForgetPasswordRequest,
-    LoginRequest,
-    LogoutAllRequest,
-    RefreshRequest,
-    ResetPasswordRequest,
-    VerifyEmailRequest,
-)
 from app.schemas.users import UserCreate
 from app.services.auth_service import AuthService, get_auth_service
 from app.services.token_service import get_bearer_token
