@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -11,8 +13,19 @@ from app.api.public import router as public_router
 from app.api.streaks import router as streaks_router
 from app.api.user_settings import router as user_settings_router
 from app.api.users import router as users_router
+from app.db_bootstrap import ensure_tables
 
-app = FastAPI(title="Habit Tracker API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    ensure_tables()
+    yield
+
+
+app = FastAPI(title="Habit Tracker API", lifespan=lifespan)
+
+# Serverless (Vercel): lifespan is not always run; create tables at import too.
+ensure_tables()
 
 app.add_middleware(
     CORSMiddleware,
