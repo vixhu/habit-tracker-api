@@ -2,7 +2,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    database_url: str
+    # Override on Vercel with DATABASE_URL (Postgres or sqlite:////tmp/...).
+    database_url: str = "sqlite:///./habit_tracker.db"
     cloudflare_d1_database_id: str = "a8d25c23-b702-4313-a18f-f99dc2e5daf7"
     cloudflare_d1_database_name: str = "habit-tracker"
     access_secret: str = "change-me-access"
