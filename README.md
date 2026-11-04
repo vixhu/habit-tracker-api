@@ -11,17 +11,13 @@ python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 ```
 
-2. Copy environment variables (minimum):
+2. Environment variables:
 
-```env
-DATABASE_URL=sqlite:///./habit_tracker.db
-ACCESS_SECRET=change-me-access
-REFRESH_SECRET=change-me-refresh
-TEMP_SECRET=change-me-temp
-DEBUG_RETURN_OTP=true
+```bash
+copy .env.example .env
 ```
 
-Optional: set `DEBUG_RETURN_OTP=true` only in local dev to return OTP codes from verify-email endpoints.
+On first setup, `.env` is already populated for local SQLite dev (JWT secrets are random; regenerate if you rotate keys). See `.env.example` for every supported variable. Keep `DEBUG_RETURN_OTP=true` only in local dev so verify-email endpoints can return OTP codes in the JSON response.
 
 3. Create tables (development):
 
@@ -36,6 +32,30 @@ uvicorn main:app --reload
 ```
 
 Open `http://127.0.0.1:8000/docs` for Swagger UI.
+
+## Cloudflare D1
+
+Production data lives in D1 database **`habit-tracker`** (`CLOUDFLARE_D1_DATABASE_ID` in `.env`). Local FastAPI still uses `DATABASE_URL` (SQLite file). Bindings are defined in [`wrangler.jsonc`](wrangler.jsonc).
+
+Run SQL against the remote database:
+
+```bash
+wrangler d1 execute habit-tracker --remote --command "SELECT 1"
+```
+
+Use `--file=schema.sql` instead of `--command` for migrations. Install Wrangler with `npm install -D wrangler@latest` if needed.
+
+## Deploy on Vercel
+
+Vercel installs Python dependencies from **`pyproject.toml`** (not only `requirements.txt`). Entrypoint is **`main.py`** (`app`).
+
+**Required** in Vercel → Settings → Environment Variables (enable for **Production** and **Preview**):
+
+- `DATABASE_URL` — must be set (no `.env` on Vercel). For Postgres use the **`postgresql+psycopg://`** scheme (not `psycopg2`). For a quick smoke test only: `sqlite:////tmp/habit_tracker.db` (data is ephemeral).
+- `ACCESS_SECRET`, `REFRESH_SECRET`, `TEMP_SECRET`
+- `DEBUG_RETURN_OTP=false`
+
+If you see **`500 FUNCTION_INVOCATION_FAILED`**, the function usually crashed while importing the app: missing `DATABASE_URL`, a Postgres URL without the `psycopg` driver, or env vars not applied to the deployment environment. Check **Deployments → … → Runtime Logs**.
 
 ## Formatting
 

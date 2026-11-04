@@ -3,6 +3,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     database_url: str
+    cloudflare_d1_database_id: str = "a8d25c23-b702-4313-a18f-f99dc2e5daf7"
+    cloudflare_d1_database_name: str = "habit-tracker"
     access_secret: str = "change-me-access"
     refresh_secret: str = "change-me-refresh"
     temp_secret: str = "change-me-temp"
@@ -13,7 +15,11 @@ class Settings(BaseSettings):
     otp_expire_minutes: int = 10
     debug_return_otp: bool = False
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
 
 settings = Settings()

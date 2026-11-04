@@ -5,3 +5,5 @@ __pycache__/
 test.db
 .ruff_cache/
 .pytest_cache/
+.wrangler/
+node_modules/
