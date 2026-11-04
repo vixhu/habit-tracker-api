@@ -7,3 +7,4 @@ test.db
 .pytest_cache/
 .wrangler/
 node_modules/
+.env.example
