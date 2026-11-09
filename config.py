@@ -35,7 +35,10 @@ class Settings(BaseSettings):
     reset_token_expire_minutes: int = 15
     otp_expire_minutes: int = 10
     debug_return_otp: bool = False
-    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    cors_origins: str = (
+        "http://localhost:3000,http://127.0.0.1:3000,"
+        "https://habits.vichu.workers.dev"
+    )
     require_email_verification: bool = False
     password_reset_url_base: str = ""
     bootstrap_tables: bool = True
