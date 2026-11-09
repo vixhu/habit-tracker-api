@@ -146,8 +146,13 @@ class Cursor:
         return self
 
     def executemany(self, statement, seq_of_parameters):
+        total = 0
         for parameters in seq_of_parameters:
             self.execute(statement, parameters)
+            count = self.rowcount
+            if isinstance(count, int) and count > 0:
+                total += count
+        self.rowcount = total
         return self
 
     def fetchone(self):
