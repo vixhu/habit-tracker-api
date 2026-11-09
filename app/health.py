@@ -30,6 +30,15 @@ def check_bridge() -> tuple[bool, str]:
 
 
 def health_payload() -> dict:
+    config_errors = settings.runtime_config_errors
+    if config_errors:
+        return {
+            "status": "misconfigured",
+            "db": "not_checked",
+            "bridge": "not_checked",
+            "config_errors": config_errors,
+        }
+
     db_ok, db_status = check_database()
     bridge_ok, bridge_status = check_bridge()
     overall = "ok" if db_ok else "degraded"

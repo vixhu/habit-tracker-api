@@ -59,7 +59,9 @@ Vercel installs Python dependencies from **`pyproject.toml`** (not only `require
 
 `DATABASE_URL` is the local SQLite file when the bridge variables are empty. For Postgres use the **`postgresql+psycopg://`** scheme (not `psycopg2`).
 
-If you see **`500 FUNCTION_INVOCATION_FAILED`**, the function usually crashed while importing the app: missing `DATABASE_URL`, a Postgres URL without the `psycopg` driver, or env vars not applied to the deployment environment. Check **Deployments → … → Runtime Logs**.
+If you see **`500 FUNCTION_INVOCATION_FAILED`** on every route, the Python function failed before it could run (check **Deployments → … → Runtime Logs**). Common causes: missing **Production + Preview** env vars, a Postgres `DATABASE_URL` without the `psycopg` driver, or a bad deploy artifact.
+
+After deploy, **`GET /health`** should respond even when configuration is incomplete. A body like `{"status":"misconfigured","config_errors":[...]}` means Vercel is missing `D1_BRIDGE_URL` / `D1_BRIDGE_SECRET`, JWT secrets shorter than 32 characters, or `DEBUG_RETURN_OTP` still set to `true`. Fix those in Vercel → Settings → Environment Variables, redeploy, and hit `/health` again.
 
 ## Formatting
 

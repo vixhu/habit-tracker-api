@@ -11,6 +11,15 @@ _DEFAULT_SECRETS = frozenset(
 _MIN_SECRET_LEN = 32
 
 
+def _settings_model_config() -> SettingsConfigDict:
+    env_file = None if os.getenv("VERCEL") else ".env"
+    return SettingsConfigDict(
+        env_file=env_file,
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+
 class Settings(BaseSettings):
     database_url: str = "sqlite:///./habit_tracker.db"
     cloudflare_d1_database_id: str = "a8d25c23-b702-4313-a18f-f99dc2e5daf7"
@@ -43,11 +52,7 @@ class Settings(BaseSettings):
 
     auth_rate_limit: str = "20/minute"
 
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-    )
+    model_config = _settings_model_config()
 
     @field_validator("app_env", mode="before")
     @classmethod
@@ -79,29 +84,32 @@ class Settings(BaseSettings):
             return False
         return self.bootstrap_tables
 
-    def validate_runtime(self) -> None:
+    def collect_runtime_errors(self) -> list[str]:
+        errors: list[str] = []
         if self.is_production:
             missing_bridge = not (
                 (self.d1_bridge_url or "").strip()
                 and (self.d1_bridge_secret or "").strip()
             )
             if missing_bridge:
-                raise RuntimeError(
+                errors.append(
                     "Production requires D1_BRIDGE_URL and D1_BRIDGE_SECRET"
                 )
             if self.debug_return_otp:
-                raise RuntimeError("DEBUG_RETURN_OTP must be false in production")
+                errors.append("DEBUG_RETURN_OTP must be false in production")
             for name, value in (
                 ("ACCESS_SECRET", self.access_secret),
                 ("REFRESH_SECRET", self.refresh_secret),
                 ("TEMP_SECRET", self.temp_secret),
             ):
                 if value in _DEFAULT_SECRETS or len(value) < _MIN_SECRET_LEN:
-                    raise RuntimeError(
+                    errors.append(
                         f"{name} must be a random value of at least "
                         f"{_MIN_SECRET_LEN} characters in production"
                     )
-        elif any(
+            return errors
+
+        if any(
             s in _DEFAULT_SECRETS
             for s in (self.access_secret, self.refresh_secret, self.temp_secret)
         ):
@@ -110,7 +118,15 @@ class Settings(BaseSettings):
                 "REFRESH_SECRET, and TEMP_SECRET before deploying.",
                 stacklevel=2,
             )
+        return []
+
+    @cached_property
+    def runtime_config_errors(self) -> list[str]:
+        return self.collect_runtime_errors()
+
+    @cached_property
+    def is_runtime_configured(self) -> bool:
+        return not self.runtime_config_errors
 
 
 settings = Settings()
-settings.validate_runtime()

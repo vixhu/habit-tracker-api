@@ -22,6 +22,7 @@ from app.api.user_settings import router as user_settings_router
 from app.api.users import router as users_router
 from app.db_bootstrap import ensure_tables
 from app.health import health_payload
+from app.middleware.config_guard import ConfigGuardMiddleware
 from app.middleware.request_id import RequestIdMiddleware
 from app.rate_limit import limiter
 from config import settings
@@ -39,6 +40,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Habit Tracker API", lifespan=lifespan)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(ConfigGuardMiddleware)
 app.add_middleware(SlowAPIMiddleware)
 app.add_middleware(RequestIdMiddleware)
 
