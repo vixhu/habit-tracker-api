@@ -54,7 +54,7 @@ Vercel installs Python dependencies from **`pyproject.toml`** (not only `require
 - `D1_BRIDGE_URL` and `D1_BRIDGE_SECRET` — persistent D1 via `bridge/`. Without them the API falls back to SQLite, and on Vercel that file is ephemeral, so logins disappear and a cold start can 500.
 - `ACCESS_SECRET`, `REFRESH_SECRET`, `TEMP_SECRET`
 - `DEBUG_RETURN_OTP=false`
-- `CORS_ORIGINS` — comma-separated frontend URLs (not `*` when using cookies)
+- `CORS_ORIGINS` — comma-separated frontend URLs (not `*` when using cookies). Must include `https://habits.vichu.workers.dev` if the UI is deployed there. A **400 preflight** in the browser usually means this origin is missing on the API URL your UI was built with (`NEXT_PUBLIC_API_URL`).
 - `BOOTSTRAP_TABLES=false` — use Alembic / D1 SQL migrations in production
 
 `DATABASE_URL` is the local SQLite file when the bridge variables are empty. For Postgres use the **`postgresql+psycopg://`** scheme (not `psycopg2`).
