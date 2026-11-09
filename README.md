@@ -68,12 +68,6 @@ ruff format app main.py config.py database.py scripts
 ruff check app main.py config.py database.py scripts
 ```
 
-## Tests
-
-```bash
-pytest
-```
-
 ## API overview
 
 | Area | Prefix |

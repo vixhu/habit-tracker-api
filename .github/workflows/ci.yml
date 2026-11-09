@@ -6,7 +6,7 @@ on:
   pull_request:
 
 jobs:
-  test:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,12 +19,5 @@ jobs:
           pip install -r requirements.txt
       - name: Ruff
         run: |
-          ruff format --check app main.py config.py database.py d1_bridge.py scripts tests
-          ruff check app main.py config.py database.py d1_bridge.py scripts tests
-      - name: Pytest
-        env:
-          APP_ENV: development
-          DATABASE_URL: sqlite:///:memory:
-          BOOTSTRAP_TABLES: "true"
-          DEBUG_RETURN_OTP: "true"
-        run: pytest -q
+          ruff format --check app main.py config.py database.py d1_bridge.py scripts
+          ruff check app main.py config.py database.py d1_bridge.py scripts

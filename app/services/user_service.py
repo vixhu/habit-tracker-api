@@ -126,7 +126,7 @@ class UserService:
         return {
             "status": "success",
             "message": (
-                "Email updated. Verify your new address using the OTP sent to your inbox."
+                "Email updated. Verify your new address using the OTP we sent."
             ),
             "requires_verification": True,
         }
@@ -175,9 +175,9 @@ class UserService:
         self.db.commit()
         return {"status": "success", "message": "Avatar updated successfully"}
 
-    def update_timezone(self, timezone, token):
+    def update_timezone(self, tz: str, token):
         user = self.get_user_from_token(token)
-        user.timezone = timezone
+        user.timezone = tz
         user.updated_at = datetime.now(timezone.utc)
         user.updated_by = user.id
         self.db.commit()

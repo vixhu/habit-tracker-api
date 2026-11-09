@@ -36,15 +36,6 @@ def get_schedules_habits_for_a_date(
     return habit_schedule_service.get_schedules_habits_for_a_date(date, token)
 
 
-@router.get("/{id}", response_model=HabitScheduleResponse)
-def get_habit_schedule_by_id(
-    id: int,
-    token: str = Depends(oauth2_scheme),
-    habit_schedule_service: HabitScheduleService = Depends(get_habit_schedule_service),
-):
-    return habit_schedule_service.get_habit_schedule_by_id(id, token)
-
-
 @router.post("/create")
 def create_habit_schedule(
     habit_schedule: HabitScheduleCreate,
@@ -52,6 +43,24 @@ def create_habit_schedule(
     habit_schedule_service: HabitScheduleService = Depends(get_habit_schedule_service),
 ):
     return habit_schedule_service.create_habit_schedule(habit_schedule, token)
+
+
+@router.put("/replace")
+def replace_habit_schedules(
+    habit_schedule: HabitScheduleReplace,
+    token: str = Depends(oauth2_scheme),
+    habit_schedule_service: HabitScheduleService = Depends(get_habit_schedule_service),
+):
+    return habit_schedule_service.replace_habit_schedules(habit_schedule, token)
+
+
+@router.get("/{id}", response_model=HabitScheduleResponse)
+def get_habit_schedule_by_id(
+    id: int,
+    token: str = Depends(oauth2_scheme),
+    habit_schedule_service: HabitScheduleService = Depends(get_habit_schedule_service),
+):
+    return habit_schedule_service.get_habit_schedule_by_id(id, token)
 
 
 @router.put("/{id}")
@@ -72,12 +81,3 @@ def delete_habit_schedule(
     habit_schedule_service: HabitScheduleService = Depends(get_habit_schedule_service),
 ):
     return habit_schedule_service.delete_schedule(id, token)
-
-
-@router.put("/replace")
-def replace_habit_schedules(
-    habit_schedule: HabitScheduleReplace,
-    token: str = Depends(oauth2_scheme),
-    habit_schedule_service: HabitScheduleService = Depends(get_habit_schedule_service),
-):
-    return habit_schedule_service.replace_habit_schedules(habit_schedule, token)
