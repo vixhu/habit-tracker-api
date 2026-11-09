@@ -17,7 +17,7 @@ python -m venv .venv
 copy .env.example .env
 ```
 
-On first setup, `.env` is already populated for local SQLite dev (JWT secrets are random; regenerate if you rotate keys). See `.env.example` for every supported variable. Keep `DEBUG_RETURN_OTP=true` only in local dev so verify-email endpoints can return OTP codes in the JSON response.
+Copy `.env.example` to `.env` for local SQLite dev. Set long random `ACCESS_SECRET`, `REFRESH_SECRET`, and `TEMP_SECRET` before any production deploy. Keep `DEBUG_RETURN_OTP=true` only locally; set `DEBUG_RETURN_OTP=false` on Vercel. See `.env.example` for CORS, email (`EMAIL_PROVIDER`), and `PASSWORD_RESET_URL_BASE`.
 
 3. Create tables (development):
 
@@ -54,6 +54,8 @@ Vercel installs Python dependencies from **`pyproject.toml`** (not only `require
 - `D1_BRIDGE_URL` and `D1_BRIDGE_SECRET` — persistent D1 via `bridge/`. Without them the API falls back to SQLite, and on Vercel that file is ephemeral, so logins disappear and a cold start can 500.
 - `ACCESS_SECRET`, `REFRESH_SECRET`, `TEMP_SECRET`
 - `DEBUG_RETURN_OTP=false`
+- `CORS_ORIGINS` — comma-separated frontend URLs (not `*` when using cookies)
+- `BOOTSTRAP_TABLES=false` — use Alembic / D1 SQL migrations in production
 
 `DATABASE_URL` is the local SQLite file when the bridge variables are empty. For Postgres use the **`postgresql+psycopg://`** scheme (not `psycopg2`).
 
@@ -86,8 +88,11 @@ pytest
 | Settings | `/user-settings` |
 | Users | `/users` |
 | Public profiles | `/public/{username}` |
+| Insights | `/insights` |
 | Health | `/health` |
 
-## Planned models (no REST API yet)
+Also: `GET /users/me`, `GET /users/me/export`, `GET /auth/me`, `GET /auth/sessions`, `GET /auth/check-username`, `GET /auth/check-email`, `POST /habit-tracking/undo-miss/{habit_id}`.
 
-ORM definitions exist for future features: subscriptions, payments, plans, challenges, habit templates/categories, legal pages, habit reminders. `habit_misses` is legacy; tracking uses `habit_events`. AI insights are read in the dashboard only (no CRUD API).
+## AI insights
+
+The dashboard may read `ai_insights` rows when present; there is no CRUD API for insights yet.

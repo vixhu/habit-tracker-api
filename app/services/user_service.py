@@ -3,9 +3,19 @@ from datetime import datetime, timezone
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.models.habit_completions import HabitCompletion
+from app.models.habit_events import HabitEvent
+from app.models.habit_schedules import HabitSchedule
 from app.models.habits import Habit
+from app.models.user_settings import UserSetting
 from app.models.users import User
-from app.schemas.users import UserUpdate
+from app.schemas.users import (
+    PublicHabitSummary,
+    PublicProfileResponse,
+    UserPrivate,
+    UserPublic,
+    UserUpdate,
+)
 from app.services.password_service import PasswordService, get_password_service
 from app.services.token_service import (
     TokenService,
@@ -64,7 +74,14 @@ class UserService:
             .all()
         )
 
-        return {"user": user, "habits": habits}
+        return PublicProfileResponse(
+            user=UserPublic.model_validate(user),
+            habits=[PublicHabitSummary.model_validate(h) for h in habits],
+        )
+
+    def get_me(self, token: str) -> UserPrivate:
+        user = self.get_user_from_token(token)
+        return UserPrivate.model_validate(user)
 
     def get_profile(self, username: str, token: str):
         user = self.get_user_from_token(token)
@@ -75,7 +92,7 @@ class UserService:
             raise HTTPException(
                 status_code=403, detail="You are not authorized to view this profile"
             )
-        return profile
+        return UserPrivate.model_validate(profile)
 
     def get_user_from_token(self, token):
         user_id = self.token_service.verify_access_token(normalize_bearer_token(token))
@@ -83,15 +100,72 @@ class UserService:
             raise HTTPException(status_code=404, detail="User not found")
         return self.get_user_by_id(int(user_id))
 
+    def assert_path_username(self, username: str, token) -> User:
+        user = self.get_user_from_token(token)
+        if user.username != username:
+            raise HTTPException(
+                status_code=403,
+                detail="You are not authorized to modify this profile",
+            )
+        return user
+
     def update_email(self, email: str, token):
         user = self.get_user_from_token(token)
-        if user.email != email:
-            self.validation_service.check_if_email_exists(email)
-            user.email = email
-            self.db.commit()
-            return {"status": "success", "message": "Email updated successfully"}
-        else:
-            return {"status": "success", "message": "Email is already the same"}
+        if user.email == email:
+            return {
+                "status": "success",
+                "message": "Email is already the same",
+                "requires_verification": False,
+            }
+        self.validation_service.check_if_email_exists(email)
+        user.email = email
+        user.is_email_verified = False
+        user.updated_at = datetime.now(timezone.utc)
+        user.updated_by = user.id
+        self.db.commit()
+        return {
+            "status": "success",
+            "message": (
+                "Email updated. Verify your new address using the OTP sent to your inbox."
+            ),
+            "requires_verification": True,
+        }
+
+    def export_user_data(self, token: str) -> dict:
+        user = self.get_user_from_token(token)
+        settings_row = (
+            self.db.query(UserSetting).filter(UserSetting.user_id == user.id).first()
+        )
+        habits = self.db.query(Habit).filter(Habit.user_id == user.id).all()
+        habit_ids = [h.id for h in habits]
+        schedules = (
+            self.db.query(HabitSchedule)
+            .filter(HabitSchedule.habit_id.in_(habit_ids))
+            .all()
+            if habit_ids
+            else []
+        )
+        completions = (
+            self.db.query(HabitCompletion)
+            .filter(HabitCompletion.user_id == user.id)
+            .all()
+        )
+        events = self.db.query(HabitEvent).filter(HabitEvent.user_id == user.id).all()
+        return {
+            "exported_at": datetime.now(timezone.utc).isoformat(),
+            "user": UserPrivate.model_validate(user).model_dump(mode="json"),
+            "settings": self._row_dict(settings_row) if settings_row else None,
+            "habits": [self._row_dict(h) for h in habits],
+            "habit_schedules": [self._row_dict(s) for s in schedules],
+            "habit_completions": [self._row_dict(c) for c in completions],
+            "habit_events": [self._row_dict(e) for e in events],
+        }
+
+    @staticmethod
+    def _row_dict(row) -> dict:
+        return {
+            key: value for key, value in row.__dict__.items() if not key.startswith("_")
+        }
 
     def update_avatar(self, avatar_url, token):
         user = self.get_user_from_token(token)

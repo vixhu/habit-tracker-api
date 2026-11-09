@@ -1,67 +1,105 @@
 from fastapi import APIRouter, Depends
 
-from app.schemas.users import UserUpdate
-from app.services.token_service import oauth2_scheme
+from app.schemas.users import (
+    EmailUpdateRequest,
+    MessageResponse,
+    UserPrivate,
+    UserUpdate,
+)
+from app.services.email_service import EmailService, get_email_service
+from app.services.token_service import get_bearer_token
 from app.services.user_service import UserService, get_user_service
 
 router = APIRouter(prefix="/users", tags=["Users API"])
 
 
-@router.get("/{username}")
-def get_profile(
-    username: str,
-    token: str = Depends(oauth2_scheme),
+@router.get("/me", response_model=UserPrivate)
+def get_me(
+    token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
 ):
+    return user_service.get_me(token)
 
+
+@router.get("/me/export")
+def export_my_data(
+    token: str = Depends(get_bearer_token),
+    user_service: UserService = Depends(get_user_service),
+):
+    return user_service.export_user_data(token)
+
+
+@router.get("/{username}", response_model=UserPrivate)
+def get_profile(
+    username: str,
+    token: str = Depends(get_bearer_token),
+    user_service: UserService = Depends(get_user_service),
+):
     return user_service.get_profile(username, token)
 
 
-@router.put("/{username}")
+@router.put("/{username}", response_model=MessageResponse)
 def update_profile(
+    username: str,
     user_update: UserUpdate,
-    token: str = Depends(oauth2_scheme),
+    token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
 ):
-
+    user_service.assert_path_username(username, token)
     return user_service.update_profile(user_update, token)
 
 
-@router.put("/{username}/email")
+@router.put("/{username}/email", response_model=MessageResponse)
 def update_email(
-    email: str,
-    token: str = Depends(oauth2_scheme),
+    username: str,
+    body: EmailUpdateRequest,
+    token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
+    email_service: EmailService = Depends(get_email_service),
 ):
+    user_service.assert_path_username(username, token)
+    result = user_service.update_email(body.email, token)
+    if result.get("requires_verification"):
+        otp_result = email_service.send_otp(token)
+        response = MessageResponse(
+            status=result["status"],
+            message=result["message"],
+            requires_verification=True,
+        )
+        if "otp" in otp_result:
+            response.otp = otp_result["otp"]
+        return response
+    return MessageResponse(**result)
 
-    return user_service.update_email(email, token)
 
-
-@router.put("/{username}/avatar")
+@router.put("/{username}/avatar", response_model=MessageResponse)
 def update_avatar(
+    username: str,
     avatar_url: str,
-    token: str = Depends(oauth2_scheme),
+    token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
 ):
-
+    user_service.assert_path_username(username, token)
     return user_service.update_avatar(avatar_url, token)
 
 
-@router.put("/{username}/timezone")
+@router.put("/{username}/timezone", response_model=MessageResponse)
 def update_timezone(
+    username: str,
     timezone: str,
-    token: str = Depends(oauth2_scheme),
+    token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
 ):
-
+    user_service.assert_path_username(username, token)
     return user_service.update_timezone(timezone, token)
 
 
-@router.delete("/{username}/delete")
+@router.delete("/{username}/delete", response_model=MessageResponse)
 def delete_account(
-    user_id: int,
-    token: str = Depends(oauth2_scheme),
+    username: str,
+    token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
 ):
-
-    return user_service.delete_account(user_id, token)
+    user = user_service.get_user_from_token(token)
+    user_service.assert_path_username(username, token)
+    return user_service.delete_account(user.id, token)

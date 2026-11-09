@@ -1,12 +1,20 @@
+import os
+import warnings
+from functools import cached_property
+
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEFAULT_SECRETS = frozenset(
+    {"change-me-access", "change-me-refresh", "change-me-temp"},
+)
+_MIN_SECRET_LEN = 32
 
 
 class Settings(BaseSettings):
-    # Override on Vercel with DATABASE_URL (Postgres or sqlite:////tmp/...).
     database_url: str = "sqlite:///./habit_tracker.db"
     cloudflare_d1_database_id: str = "a8d25c23-b702-4313-a18f-f99dc2e5daf7"
     cloudflare_d1_database_name: str = "habit-tracker"
-    # Persistent database. When both are set, SQLAlchemy talks to D1 through the bridge worker.
     d1_bridge_url: str = ""
     d1_bridge_secret: str = ""
     access_secret: str = "change-me-access"
@@ -18,6 +26,22 @@ class Settings(BaseSettings):
     reset_token_expire_minutes: int = 15
     otp_expire_minutes: int = 10
     debug_return_otp: bool = False
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    require_email_verification: bool = False
+    password_reset_url_base: str = ""
+    bootstrap_tables: bool = True
+    app_env: str = "development"
+
+    email_provider: str = "log"
+    email_from: str = "noreply@example.com"
+    resend_api_key: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_use_tls: bool = True
+
+    auth_rate_limit: str = "20/minute"
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -25,5 +49,68 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    @field_validator("app_env", mode="before")
+    @classmethod
+    def normalize_app_env(cls, value: object) -> str:
+        if value is None:
+            return "development"
+        return str(value).strip().lower()
+
+    @cached_property
+    def is_production(self) -> bool:
+        if self.app_env in {"production", "prod"}:
+            return True
+        return bool(os.getenv("VERCEL"))
+
+    @cached_property
+    def cors_origin_list(self) -> list[str]:
+        raw = (self.cors_origins or "").strip()
+        if raw == "*" or not raw:
+            return ["*"]
+        return [part.strip() for part in raw.split(",") if part.strip()]
+
+    @cached_property
+    def cors_allow_credentials(self) -> bool:
+        return "*" not in self.cors_origin_list
+
+    @cached_property
+    def should_bootstrap_tables(self) -> bool:
+        if os.getenv("VERCEL"):
+            return False
+        return self.bootstrap_tables
+
+    def validate_runtime(self) -> None:
+        if self.is_production:
+            missing_bridge = not (
+                (self.d1_bridge_url or "").strip()
+                and (self.d1_bridge_secret or "").strip()
+            )
+            if missing_bridge:
+                raise RuntimeError(
+                    "Production requires D1_BRIDGE_URL and D1_BRIDGE_SECRET"
+                )
+            if self.debug_return_otp:
+                raise RuntimeError("DEBUG_RETURN_OTP must be false in production")
+            for name, value in (
+                ("ACCESS_SECRET", self.access_secret),
+                ("REFRESH_SECRET", self.refresh_secret),
+                ("TEMP_SECRET", self.temp_secret),
+            ):
+                if value in _DEFAULT_SECRETS or len(value) < _MIN_SECRET_LEN:
+                    raise RuntimeError(
+                        f"{name} must be a random value of at least "
+                        f"{_MIN_SECRET_LEN} characters in production"
+                    )
+        elif any(
+            s in _DEFAULT_SECRETS
+            for s in (self.access_secret, self.refresh_secret, self.temp_secret)
+        ):
+            warnings.warn(
+                "JWT secrets are still defaults; set ACCESS_SECRET, "
+                "REFRESH_SECRET, and TEMP_SECRET before deploying.",
+                stacklevel=2,
+            )
+
 
 settings = Settings()
+settings.validate_runtime()

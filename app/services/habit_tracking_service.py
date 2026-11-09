@@ -116,6 +116,20 @@ class HabitTrackingService:
         self.db.commit()
         return {"status": "success", "message": "Reason updated successfully"}
 
+    def undo_miss(self, habit_id, token):
+        user = self.user_service.get_user_from_token(token)
+        habit = get_user_habit(self.db, user.id, habit_id)
+        assert_habit_trackable(habit)
+
+        today = datetime.now(timezone.utc).date()
+        existing_miss = find_event_on_day(self.db, user.id, habit.id, "missed", today)
+        if existing_miss is None:
+            raise HTTPException(status_code=400, detail="Habit not missed today")
+
+        self.db.delete(existing_miss)
+        self.db.commit()
+        return {"status": "success", "message": "Miss undone successfully"}
+
     def undo_skip(self, habit_id, token):
         user = self.user_service.get_user_from_token(token)
         habit = get_user_habit(self.db, user.id, habit_id)

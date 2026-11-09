@@ -1,5 +1,3 @@
-import hmac
-
 import bcrypt
 from fastapi import Depends
 from sqlalchemy.orm import Session
@@ -20,11 +18,14 @@ class PasswordService:
         return hashed.decode("utf-8")
 
     def verify_password(self, plain_password: str, hashed_password: str | None):
-        if not plain_password or not isinstance(hashed_password, str) or not hashed_password:
+        if (
+            not plain_password
+            or not isinstance(hashed_password, str)
+            or not hashed_password
+        ):
             return False
-        # Old D1 rows stored the password as plain text. A bad bcrypt salt used to 500 the login.
         if not hashed_password.startswith("$2"):
-            return hmac.compare_digest(hashed_password, plain_password)
+            return False
         try:
             return bcrypt.checkpw(
                 plain_password.encode("utf-8"),

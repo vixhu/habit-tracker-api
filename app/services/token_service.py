@@ -124,6 +124,38 @@ class TokenService:
             session.updated_by = user_id
         self.db.commit()
 
+    def revoke_session_by_id(self, user_id: int, session_id: int) -> None:
+        now = datetime.now(timezone.utc)
+        session = (
+            self.db.query(UserSession)
+            .filter(
+                UserSession.id == session_id,
+                UserSession.user_id == user_id,
+                UserSession.is_revoked == False,
+            )
+            .first()
+        )
+        if session is None:
+            raise HTTPException(status_code=404, detail="Session not found")
+        session.is_revoked = True
+        session.revoked_at = now
+        session.updated_at = now
+        session.updated_by = user_id
+        self.db.commit()
+
+    def list_active_sessions(self, user_id: int) -> list[UserSession]:
+        now = datetime.now(timezone.utc)
+        return (
+            self.db.query(UserSession)
+            .filter(
+                UserSession.user_id == user_id,
+                UserSession.is_revoked == False,
+                UserSession.expires_at > now,
+            )
+            .order_by(UserSession.created_at.desc())
+            .all()
+        )
+
     def revoke_refresh_token(self, refresh_token: str) -> None:
         token_hash = self._hash_token(refresh_token)
         now = datetime.now(timezone.utc)
@@ -180,10 +212,11 @@ class TokenService:
 
     def get_password_reset_token(self, reset_token: str):
         user_id = self.verify_temp_token(reset_token)
+        token_hash = self._hash_token(reset_token)
         password_reset_token = (
             self.db.query(PasswordResetToken)
             .filter(
-                PasswordResetToken.reset_token == reset_token,
+                PasswordResetToken.reset_token == token_hash,
                 PasswordResetToken.user_id == int(user_id),
                 PasswordResetToken.is_used == False,
                 PasswordResetToken.expires_at > datetime.now(timezone.utc),
@@ -211,7 +244,7 @@ class TokenService:
         )
         new_password_reset_token = PasswordResetToken(
             user_id=user_id,
-            reset_token=token,
+            reset_token=self._hash_token(token),
             expires_at=expires_at,
             is_used=False,
             created_at=datetime.now(timezone.utc),

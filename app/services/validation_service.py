@@ -15,20 +15,26 @@ class ValidationService:
     def __init__(self, db: Session):
         self.db = db
 
+    def username_taken(self, username: str) -> bool:
+        return (
+            self.db.query(User).filter(User.username == username).first() is not None
+        )
+
+    def email_taken(self, email: str) -> bool:
+        return self.db.query(User).filter(User.email == email).first() is not None
+
     def check_if_username_exists(self, username):
-        username = self.db.query(User).filter(User.username == username).first()
-        if username:
+        if self.username_taken(username):
             raise HTTPException(status_code=400, detail="Username already exists")
         return False
 
     def check_if_email_exists(self, email):
-        email = self.db.query(User).filter(User.email == email).first()
-        if email:
+        if self.email_taken(email):
             raise HTTPException(status_code=400, detail="Email already exists")
         return False
 
     def _user_id_from_token(self, token) -> int:
-        return int(TokenService.verify_access_token(token))
+        return int(TokenService.verify_access_token(normalize_bearer_token(token)))
 
     def check_if_user_habit_exists(self, habit_id, token):
         user_id = self._user_id_from_token(token)
@@ -40,9 +46,6 @@ class ValidationService:
         if habit is None:
             raise HTTPException(status_code=404, detail="Habit not found")
         return habit
-
-    def _user_id_from_token(self, token) -> int:
-        return int(TokenService.verify_access_token(normalize_bearer_token(token)))
 
     def check_if_user_habit_schedule_exists(self, id, token):
         user_id = self._user_id_from_token(token)

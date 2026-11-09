@@ -4,11 +4,10 @@ __pycache__/
 .vercel/
 .venv/
 test.db
+habit_tracker.db
 .ruff_cache/
 .pytest_cache/
 .wrangler/
 node_modules/
-.env.example
 
 .vercel
-.env*

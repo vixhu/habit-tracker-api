@@ -4,7 +4,8 @@ from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.models.users import User
-from app.schemas.users import UserCreate
+from app.schemas.sessions import SessionListResponse, SessionResponse
+from app.schemas.users import UserCreate, UserPrivate
 from app.services.email_service import EmailService, get_email_service
 from app.services.password_service import PasswordService, get_password_service
 from app.services.token_service import (
@@ -12,10 +13,14 @@ from app.services.token_service import (
     get_token_service,
     normalize_bearer_token,
 )
+from app.services.transactional_email import send_password_reset_email
 from app.services.user_service import UserService, get_user_service
 from app.services.user_settings import create_default_user_settings
 from app.services.validation_service import ValidationService, get_validation_service
+from config import settings
 from database import get_db
+
+_LOGIN_FAILURE = "Invalid username or password"
 
 
 class AuthService:
@@ -68,13 +73,16 @@ class AuthService:
         user = self.db.query(User).filter(User.username == username).first()
         if user is None and "@" in username:
             user = self.db.query(User).filter(User.email == username).first()
-        if user is None:
-            raise HTTPException(status_code=404, detail="User not found")
+        if user is None or not user.is_active:
+            raise HTTPException(status_code=401, detail=_LOGIN_FAILURE)
         stored = user.password or ""
         if not self.password_service.verify_password(password, stored):
-            raise HTTPException(status_code=401, detail="Invalid password")
-        if not stored.startswith("$2"):
-            user.password = self.password_service.hash_password(password)
+            raise HTTPException(status_code=401, detail=_LOGIN_FAILURE)
+        if settings.require_email_verification and not user.is_email_verified:
+            raise HTTPException(
+                status_code=403,
+                detail="Email verification is required before sign-in",
+            )
         user.last_login_at = datetime.now(timezone.utc)
         self.db.commit()
         role = "admin" if user.is_admin else "user"
@@ -100,10 +108,16 @@ class AuthService:
 
     def forget_password(self, email: str):
         user = self.db.query(User).filter(User.email == email).first()
-        if user is None:
-            raise HTTPException(status_code=404, detail="User not found")
-        reset_token = self.token_service.create_reset_token(user.id)
-        return {"status": "success", "reset_token": reset_token}
+        if user is not None and user.is_active:
+            reset_token = self.token_service.create_reset_token(user.id)
+            send_password_reset_email(user.email, reset_token)
+        return {
+            "status": "success",
+            "message": (
+                "If an account exists for that email, password reset instructions "
+                "have been sent."
+            ),
+        }
 
     def verify_reset_token(self, reset_token: str):
         self.token_service.get_password_reset_token(reset_token)
@@ -143,8 +157,11 @@ class AuthService:
         if user.is_email_verified:
             raise HTTPException(status_code=400, detail="Email already verified")
 
-        self.email_service.send_otp(token)
-        return {"status": "success", "message": "OTP sent successfully"}
+        result = self.email_service.send_otp(token)
+        response = {"status": "success", "message": "OTP sent successfully"}
+        if "otp" in result:
+            response["otp"] = result["otp"]
+        return response
 
     def verify_email(self, verification_code: str, token: str):
         user = self.user_service.get_user_from_token(token)
@@ -155,13 +172,37 @@ class AuthService:
         self.db.commit()
         return {"status": "success", "message": "Email verified successfully"}
 
+    def get_current_user(self, token: str) -> UserPrivate:
+        return self.user_service.get_me(token)
+
+    def list_sessions(self, token: str) -> SessionListResponse:
+        user = self.user_service.get_user_from_token(token)
+        rows = self.token_service.list_active_sessions(user.id)
+        return SessionListResponse(
+            sessions=[SessionResponse.model_validate(row) for row in rows]
+        )
+
+    def revoke_session(self, session_id: int, token: str) -> dict:
+        user = self.user_service.get_user_from_token(token)
+        self.token_service.revoke_session_by_id(user.id, session_id)
+        return {"status": "success", "message": "Session revoked successfully"}
+
+    def check_username_available(self, username: str) -> dict:
+        return {"available": not self.validation_service.username_taken(username)}
+
+    def check_email_available(self, email: str) -> dict:
+        return {"available": not self.validation_service.email_taken(email)}
+
     def resend_verification_email(self, token: str):
         user = self.user_service.get_user_from_token(token)
         if user.is_email_verified:
             raise HTTPException(status_code=400, detail="Email already verified")
         self.email_service.invalidate_unused_otps(token)
-        self.email_service.send_otp(token)
-        return {"status": "success", "message": "OTP sent successfully"}
+        result = self.email_service.send_otp(token)
+        response = {"status": "success", "message": "OTP sent successfully"}
+        if "otp" in result:
+            response["otp"] = result["otp"]
+        return response
 
 
 def get_auth_service(

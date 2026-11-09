@@ -2,7 +2,7 @@ import os
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
-from sqlalchemy.pool import NullPool
+from sqlalchemy.pool import NullPool, StaticPool
 
 from config import settings
 from d1_bridge import connect as connect_d1
@@ -29,6 +29,13 @@ def _engine():
         )
 
     database_url = resolve_database_url(settings.database_url)
+    if ":memory:" in database_url:
+        return create_engine(
+            database_url,
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+
     engine_kwargs: dict = {"poolclass": NullPool}
     if database_url.startswith("sqlite"):
         engine_kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}

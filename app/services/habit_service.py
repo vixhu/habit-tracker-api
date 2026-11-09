@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from app.models.habits import Habit
@@ -55,10 +55,7 @@ class HabitService:
 
     def get_all_habits(self, token):
         user = self.user_service.get_user_from_token(token)
-        habits = self.db.query(Habit).filter(Habit.user_id == user.id).all()
-        if habits is None:
-            raise HTTPException(status_code=404, detail="No habits found")
-        return habits
+        return self.db.query(Habit).filter(Habit.user_id == user.id).all()
 
     def update_habit(self, habit_data: HabitUpdate, token):
         user = self.user_service.get_user_from_token(token)
@@ -115,8 +112,6 @@ class HabitService:
             .filter(Habit.user_id == user.id, Habit.is_archived == 1)
             .all()
         )
-        if habits is None:
-            raise HTTPException(status_code=404, detail="No archived habits found")
         return habits
 
     def get_completed_habits(self, token):
@@ -126,8 +121,6 @@ class HabitService:
             .filter(Habit.user_id == user.id, Habit.is_completed == 1)
             .all()
         )
-        if habits is None:
-            raise HTTPException(status_code=404, detail="No completed habits found")
         return habits
 
 

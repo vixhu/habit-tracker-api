@@ -24,7 +24,7 @@ def get_all_habits(
     return habit_service.get_all_habits(token)
 
 
-@router.get("/get-archive")
+@router.get("/get-archive", response_model=list[HabitResponse])
 def get_archived_habits(
     token: str = Depends(oauth2_scheme),
     habit_service: HabitService = Depends(get_habit_service),
@@ -32,7 +32,7 @@ def get_archived_habits(
     return habit_service.get_archived_habits(token)
 
 
-@router.get("/get-completed")
+@router.get("/get-completed", response_model=list[HabitResponse])
 def get_completed_habits(
     token: str = Depends(oauth2_scheme),
     habit_service: HabitService = Depends(get_habit_service),

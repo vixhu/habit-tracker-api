@@ -25,10 +25,10 @@ class HabitResponse(BaseModel):
     frequency_value: int
     target_value: int
     target_unit: str
-    is_active: int
-    is_public: int
-    is_archived: int
-    is_completed: int
+    is_active: bool
+    is_public: bool
+    is_archived: bool
+    is_completed: bool
 
 
 class HabitUpdate(BaseModel):
@@ -41,6 +41,6 @@ class HabitUpdate(BaseModel):
     frequency_value: int
     target_value: int
     target_unit: str
-    is_active: int
-    is_public: int
-    is_archived: int
+    is_active: bool
+    is_public: bool
+    is_archived: bool

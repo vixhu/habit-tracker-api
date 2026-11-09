@@ -1,10 +1,16 @@
-from app.schemas.habit_completion import HabitCompletionResponse
-from app.schemas.habit_completion import HabitCompletionUpdate
-from app.services.habit_completion_service import get_habit_completion_service
-from app.services.habit_completion_service import HabitCompletionService
-from app.schemas.habit_completion import HabitCompletionCreate
 from datetime import date
+
 from fastapi import APIRouter, Depends
+
+from app.schemas.habit_completion import (
+    HabitCompletionCreate,
+    HabitCompletionResponse,
+    HabitCompletionUpdate,
+)
+from app.services.habit_completion_service import (
+    HabitCompletionService,
+    get_habit_completion_service,
+)
 from app.services.token_service import oauth2_scheme
 
 router = APIRouter(prefix="/habit-completion", tags=["Habit Completion API"])

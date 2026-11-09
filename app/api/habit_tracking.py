@@ -2,6 +2,8 @@ from datetime import date
 
 from fastapi import APIRouter, Depends
 
+from app.schemas.habit_tracking import MissedReasonUpdate
+from app.schemas.users import MessageResponse
 from app.services.habit_tracking_service import (
     HabitTrackingService,
     get_habit_tracking_service,
@@ -29,6 +31,15 @@ def undo_skip(
     return habit_tracking_service.undo_skip(habit_id, token)
 
 
+@router.post("/undo-miss/{habit_id}", response_model=MessageResponse)
+def undo_miss(
+    habit_id: int,
+    token: str = Depends(oauth2_scheme),
+    habit_tracking_service: HabitTrackingService = Depends(get_habit_tracking_service),
+):
+    return habit_tracking_service.undo_miss(habit_id, token)
+
+
 @router.post("/miss-habit/{habit_id}")
 def miss_habit(
     habit_id: int,
@@ -42,12 +53,12 @@ def miss_habit(
 def update_missed_reason(
     habit_id: int,
     missed_id: int,
-    reason: str,
+    body: MissedReasonUpdate,
     token: str = Depends(oauth2_scheme),
     habit_tracking_service: HabitTrackingService = Depends(get_habit_tracking_service),
 ):
     return habit_tracking_service.update_missed_reason(
-        habit_id, missed_id, reason, token
+        habit_id, missed_id, body.reason, token
     )
 
 
