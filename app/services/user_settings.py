@@ -11,6 +11,10 @@ from database import get_db
 
 
 def create_default_user_settings(db: Session, user_id: int) -> UserSetting:
+    existing = db.query(UserSetting).filter(UserSetting.user_id == user_id).first()
+    if existing is not None:
+        return existing
+
     now = datetime.now(timezone.utc)
     settings = UserSetting(
         user_id=user_id,
