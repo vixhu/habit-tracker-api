@@ -80,7 +80,10 @@ class Settings(BaseSettings):
 
     @cached_property
     def should_bootstrap_tables(self) -> bool:
-        if os.getenv("VERCEL"):
+        # Bridge-backed databases are managed by D1/Alembic migrations. Creating
+        # tables during import makes the whole app (including /health) depend on
+        # the bridge being reachable and can race with deployment migrations.
+        if os.getenv("VERCEL") or (self.d1_bridge_url or "").strip():
             return False
         return self.bootstrap_tables
 

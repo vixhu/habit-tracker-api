@@ -44,9 +44,6 @@ app.add_middleware(ConfigGuardMiddleware)
 app.add_middleware(SlowAPIMiddleware)
 app.add_middleware(RequestIdMiddleware)
 
-if settings.should_bootstrap_tables:
-    ensure_tables()
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
