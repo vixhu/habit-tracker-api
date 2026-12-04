@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 
-from app.schemas.users import PublicProfileResponse
+from app.schemas.user import PublicProfileResponse
 from app.services.user_service import UserService, get_user_service
 
 router = APIRouter(prefix="/public", tags=["Public API"])

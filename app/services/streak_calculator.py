@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
-from enum import Enum
+from datetime import UTC, date, datetime, timedelta
+from enum import StrEnum
 from zoneinfo import ZoneInfo
 
-from app.models.habits import Habit
+from app.models.habit import Habit
 from app.schemas.streak import StreakHistoryPoint
 
 
-class InternalDayStatus(str, Enum):
+class InternalDayStatus(StrEnum):
     SUCCESS = "success"
     FAILURE = "failure"
     SKIPPED = "skipped"
@@ -24,7 +24,7 @@ def user_timezone(user) -> ZoneInfo:
 
 
 def user_today(user) -> date:
-    return datetime.now(timezone.utc).astimezone(user_timezone(user)).date()
+    return datetime.now(UTC).astimezone(user_timezone(user)).date()
 
 
 def scheduled_dates(

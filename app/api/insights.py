@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 
-from app.schemas.insights import InsightListResponse
-from app.schemas.users import MessageResponse
+from app.schemas.insight import InsightListResponse
+from app.schemas.user import MessageResponse
 from app.services.insight_service import InsightService, get_insight_service
 from app.services.token_service import get_bearer_token
 

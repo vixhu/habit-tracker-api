@@ -1,10 +1,10 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.models.habit_completions import HabitCompletion
+from app.models.habit_completion import HabitCompletion
 from app.schemas.habit_completion import HabitCompletionCreate, HabitCompletionUpdate
 from app.services.user_service import UserService, get_user_service
 from app.services.validation_service import ValidationService, get_validation_service
@@ -28,11 +28,11 @@ class HabitCompletionService:
         try:
             return ZoneInfo(user.timezone)
         except Exception:
-            return timezone.utc
+            return UTC
 
     def _completion_date_for_user(self, user, completed_at: datetime) -> date:
         if completed_at.tzinfo is None:
-            completed_at = completed_at.replace(tzinfo=timezone.utc)
+            completed_at = completed_at.replace(tzinfo=UTC)
         return completed_at.astimezone(self._user_timezone(user)).date()
 
     def complete_habit(self, habit_completion_data: HabitCompletionCreate, token):
@@ -44,10 +44,10 @@ class HabitCompletionService:
 
         completed_at = habit_completion_data.completed_at
         if completed_at.tzinfo is None:
-            completed_at = completed_at.replace(tzinfo=timezone.utc)
+            completed_at = completed_at.replace(tzinfo=UTC)
         else:
-            completed_at = completed_at.astimezone(timezone.utc)
-        now = datetime.now(timezone.utc)
+            completed_at = completed_at.astimezone(UTC)
+        now = datetime.now(UTC)
         completion_date = self._completion_date_for_user(user, completed_at)
 
         habit_completion = HabitCompletion(
@@ -96,14 +96,14 @@ class HabitCompletionService:
         habit_completion.source = habit_completion_data.source
         completed_at = habit_completion_data.completed_at
         if completed_at.tzinfo is None:
-            completed_at = completed_at.replace(tzinfo=timezone.utc)
+            completed_at = completed_at.replace(tzinfo=UTC)
         else:
-            completed_at = completed_at.astimezone(timezone.utc)
+            completed_at = completed_at.astimezone(UTC)
         habit_completion.completed_at = completed_at
         habit_completion.completion_date = self._completion_date_for_user(
             user, completed_at
         )
-        habit_completion.updated_at = datetime.now(timezone.utc)
+        habit_completion.updated_at = datetime.now(UTC)
         habit_completion.updated_by = user.id
 
         self.db.commit()

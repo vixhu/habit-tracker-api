@@ -1,10 +1,10 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
-from app.models.habits import Habit
-from app.schemas.habits import HabitCreate, HabitUpdate
+from app.models.habit import Habit
+from app.schemas.habit import HabitCreate, HabitUpdate
 from app.services.user_service import UserService, get_user_service
 from app.services.validation_service import ValidationService, get_validation_service
 from database import get_db
@@ -24,7 +24,7 @@ class HabitService:
 
     def create_habit(self, habit_data: HabitCreate, token):
         user = self.user_service.get_user_from_token(token)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         habit = Habit(
             user_id=user.id,
             title=habit_data.title,
@@ -72,7 +72,7 @@ class HabitService:
         habit.is_active = habit_data.is_active
         habit.is_public = habit_data.is_public
         habit.is_archived = habit_data.is_archived
-        habit.updated_at = datetime.now(timezone.utc)
+        habit.updated_at = datetime.now(UTC)
         habit.updated_by = user.id
 
         self.db.commit()
@@ -82,7 +82,7 @@ class HabitService:
         user = self.user_service.get_user_from_token(token)
         habit = self.validation_service.check_if_user_habit_exists(id, token)
         habit.is_archived = 1
-        habit.updated_at = datetime.now(timezone.utc)
+        habit.updated_at = datetime.now(UTC)
         habit.updated_by = user.id
         self.db.commit()
         return {"status": "success", "message": "Habit archived successfully"}
@@ -92,7 +92,7 @@ class HabitService:
         habit = self.validation_service.check_if_user_habit_exists(id, token)
 
         habit.is_archived = 0
-        habit.updated_at = datetime.now(timezone.utc)
+        habit.updated_at = datetime.now(UTC)
         habit.updated_by = user.id
         self.db.commit()
         return {"status": "success", "message": "Habit restored successfully"}

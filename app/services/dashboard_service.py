@@ -1,16 +1,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, time, timedelta, timezone
+from datetime import UTC, date, time, timedelta
 
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.models.ai_insights import AIInsight
-from app.models.habit_completions import HabitCompletion
-from app.models.habit_events import HabitEvent
-from app.models.habit_schedules import HabitSchedule
-from app.models.habits import Habit
+from app.models.ai_insight import AIInsight
+from app.models.habit import Habit
+from app.models.habit_completion import HabitCompletion
+from app.models.habit_event import HabitEvent
+from app.models.habit_schedule import HabitSchedule
 from app.schemas.dashboard import (
     AtRiskHabitItem,
     AtRiskHabitsResponse,
@@ -507,7 +507,7 @@ class DashboardService:
             for row in events:
                 occurred = row.event_date
                 if occurred.tzinfo is None:
-                    occurred = occurred.replace(tzinfo=timezone.utc)
+                    occurred = occurred.replace(tzinfo=UTC)
                 local_day = occurred.astimezone(tz).date()
                 activities.append(
                     RecentActivityItem(

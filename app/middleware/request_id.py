@@ -7,7 +7,7 @@ from starlette.responses import Response
 REQUEST_ID_HEADER = "X-Request-ID"
 
 
-class RequestIdMiddleware(BaseHTTPMiddleware):
+class RequestIDMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
         request_id = request.headers.get(REQUEST_ID_HEADER) or str(uuid.uuid4())
         request.state.request_id = request_id

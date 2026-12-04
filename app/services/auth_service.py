@@ -1,21 +1,24 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.models.users import User
-from app.schemas.sessions import SessionListResponse, SessionResponse
-from app.schemas.users import UserCreate, UserPrivate
-from app.services.email_service import EmailService, get_email_service
+from app.models.user import User
+from app.schemas.session import SessionListResponse, SessionResponse
+from app.schemas.user import UserCreate, UserPrivate
+from app.services.email_delivery_service import send_password_reset_email
+from app.services.email_verification_service import (
+    EmailVerificationService,
+    get_email_verification_service,
+)
 from app.services.password_service import PasswordService, get_password_service
 from app.services.token_service import (
     TokenService,
     get_token_service,
     normalize_bearer_token,
 )
-from app.services.transactional_email import send_password_reset_email
 from app.services.user_service import UserService, get_user_service
-from app.services.user_settings import create_default_user_settings
+from app.services.user_settings_service import create_default_user_settings
 from app.services.validation_service import ValidationService, get_validation_service
 from config import settings
 from database import get_db
@@ -31,7 +34,7 @@ class AuthService:
         validation_service: ValidationService,
         token_service: TokenService,
         password_service: PasswordService,
-        email_service: EmailService,
+        email_verification_service: EmailVerificationService,
     ):
 
         self.db = db
@@ -39,14 +42,14 @@ class AuthService:
         self.validation_service = validation_service
         self.token_service = token_service
         self.password_service = password_service
-        self.email_service = email_service
+        self.email_verification_service = email_verification_service
 
     def register_user(self, user_create: UserCreate):
         self.validation_service.check_if_username_exists(user_create.username)
         self.validation_service.check_if_email_exists(user_create.email)
 
         password_hash = self.password_service.hash_password(user_create.password)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         new_user = User(
             username=user_create.username,
@@ -83,7 +86,7 @@ class AuthService:
                 status_code=403,
                 detail="Email verification is required before sign-in",
             )
-        user.last_login_at = datetime.now(timezone.utc)
+        user.last_login_at = datetime.now(UTC)
         self.db.commit()
         role = "admin" if user.is_admin else "user"
         return self.token_service.issue_token_pair(user.id, role)
@@ -127,7 +130,7 @@ class AuthService:
         password_reset_token = self.token_service.get_password_reset_token(reset_token)
         user = self.user_service.get_user_by_id(password_reset_token.user_id)
         user.password = self.password_service.hash_password(new_password)
-        user.updated_at = datetime.now(timezone.utc)
+        user.updated_at = datetime.now(UTC)
         user.updated_by = user.id
         self.token_service.mark_reset_token_used(password_reset_token)
         self.db.commit()
@@ -147,7 +150,7 @@ class AuthService:
             )
 
         user.password = self.password_service.hash_password(new_password)
-        user.updated_at = datetime.now(timezone.utc)
+        user.updated_at = datetime.now(UTC)
         user.updated_by = user.id
         self.db.commit()
         return {"status": "success", "message": "Password changed successfully"}
@@ -157,7 +160,7 @@ class AuthService:
         if user.is_email_verified:
             raise HTTPException(status_code=400, detail="Email already verified")
 
-        result = self.email_service.send_otp(token)
+        result = self.email_verification_service.send_otp(token)
         response = {"status": "success", "message": "OTP sent successfully"}
         if "otp" in result:
             response["otp"] = result["otp"]
@@ -165,9 +168,9 @@ class AuthService:
 
     def verify_email(self, verification_code: str, token: str):
         user = self.user_service.get_user_from_token(token)
-        self.email_service.verify_otp(verification_code, token)
+        self.email_verification_service.verify_otp(verification_code, token)
         user.is_email_verified = True
-        user.updated_at = datetime.now(timezone.utc)
+        user.updated_at = datetime.now(UTC)
         user.updated_by = user.id
         self.db.commit()
         return {"status": "success", "message": "Email verified successfully"}
@@ -197,8 +200,8 @@ class AuthService:
         user = self.user_service.get_user_from_token(token)
         if user.is_email_verified:
             raise HTTPException(status_code=400, detail="Email already verified")
-        self.email_service.invalidate_unused_otps(token)
-        result = self.email_service.send_otp(token)
+        self.email_verification_service.invalidate_unused_otps(token)
+        result = self.email_verification_service.send_otp(token)
         response = {"status": "success", "message": "OTP sent successfully"}
         if "otp" in result:
             response["otp"] = result["otp"]
@@ -211,7 +214,9 @@ def get_auth_service(
     validation_service: ValidationService = Depends(get_validation_service),
     token_service: TokenService = Depends(get_token_service),
     password_service: PasswordService = Depends(get_password_service),
-    email_service: EmailService = Depends(get_email_service),
+    email_verification_service: EmailVerificationService = Depends(
+        get_email_verification_service
+    ),
 ) -> AuthService:
 
     return AuthService(
@@ -220,5 +225,5 @@ def get_auth_service(
         validation_service,
         token_service,
         password_service,
-        email_service,
+        email_verification_service,
     )

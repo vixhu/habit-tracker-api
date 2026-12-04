@@ -1,10 +1,10 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.models.ai_insights import AIInsight
-from app.schemas.insights import InsightListResponse, InsightResponse
+from app.models.ai_insight import AIInsight
+from app.schemas.insight import InsightListResponse, InsightResponse
 from app.services.user_service import UserService, get_user_service
 from database import get_db
 
@@ -18,7 +18,7 @@ class InsightService:
         self, token: str, *, unread_only: bool = False, limit: int = 50, offset: int = 0
     ) -> InsightListResponse:
         user = self.user_service.get_user_from_token(token)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         query = self.db.query(AIInsight).filter(
             AIInsight.user_id == user.id,
             AIInsight.expires_at > now,
@@ -52,7 +52,7 @@ class InsightService:
 
     def mark_all_read(self, token: str) -> dict:
         user = self.user_service.get_user_from_token(token)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         (
             self.db.query(AIInsight)
             .filter(

@@ -1,9 +1,9 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.models.user_settings import UserSetting
+from app.models.user_setting import UserSetting
 from app.schemas.user_settings import UserSettingsRequest
 from app.services.token_service import TokenService, get_token_service
 from app.services.user_service import UserService, get_user_service
@@ -11,7 +11,7 @@ from database import get_db
 
 
 def create_default_user_settings(db: Session, user_id: int) -> UserSetting:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     settings = UserSetting(
         user_id=user_id,
         theme="system",
@@ -63,7 +63,7 @@ class UserSettingsService:
             user_settings.push_notifications = settings_data.push_notifications
             user_settings.email_notifications = settings_data.email_notifications
             user_settings.first_day_of_week = settings_data.first_day_of_week
-            user_settings.updated_at = datetime.now(timezone.utc)
+            user_settings.updated_at = datetime.now(UTC)
             user_settings.updated_by = user.id
             self.db.commit()
             return {"status": "success", "message": "Settings updated successfully"}

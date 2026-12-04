@@ -11,18 +11,18 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.auth import router as auth_router
 from app.api.dashboard import router as dashboard_router
-from app.api.habit_completion import router as habit_completion_router
-from app.api.habit_schedule import router as habit_schedule_router
+from app.api.habit_completions import router as habit_completions_router
+from app.api.habit_schedules import router as habit_schedules_router
 from app.api.habit_tracking import router as habit_tracking_router
 from app.api.habits import router as habits_router
 from app.api.insights import router as insights_router
-from app.api.public import router as public_router
+from app.api.public_profiles import router as public_profiles_router
 from app.api.streaks import router as streaks_router
 from app.api.user_settings import router as user_settings_router
 from app.api.users import router as users_router
 from app.db_bootstrap import ensure_tables
 from app.health import health_payload
-from app.middleware.request_id import RequestIdMiddleware
+from app.middleware.request_id import RequestIDMiddleware
 from app.rate_limit import limiter
 from config import settings
 
@@ -40,7 +40,7 @@ app = FastAPI(title="Habit Tracker API", lifespan=lifespan)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
-app.add_middleware(RequestIdMiddleware)
+app.add_middleware(RequestIDMiddleware)
 
 if settings.should_bootstrap_tables:
     ensure_tables()
@@ -55,15 +55,15 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(habits_router)
-app.include_router(habit_completion_router)
-app.include_router(habit_schedule_router)
+app.include_router(habit_completions_router)
+app.include_router(habit_schedules_router)
 app.include_router(habit_tracking_router)
 app.include_router(dashboard_router)
 app.include_router(streaks_router)
 app.include_router(user_settings_router)
 app.include_router(users_router)
 app.include_router(insights_router)
-app.include_router(public_router)
+app.include_router(public_profiles_router)
 
 
 @app.exception_handler(SQLAlchemyError)

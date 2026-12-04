@@ -3,7 +3,7 @@ from datetime import date
 from fastapi import APIRouter, Depends
 
 from app.schemas.habit_tracking import MissedReasonUpdate
-from app.schemas.users import MessageResponse
+from app.schemas.user import MessageResponse
 from app.services.habit_tracking_service import (
     HabitTrackingService,
     get_habit_tracking_service,

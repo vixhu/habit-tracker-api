@@ -1,11 +1,13 @@
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-import app.db_bootstrap  # noqa: F401 — register models on metadata
+from alembic import context
+from app.db_bootstrap import register_models
 from config import settings
 from database import Base
+
+register_models()
 
 config = context.config
 if config.config_file_name is not None:

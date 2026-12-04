@@ -2,7 +2,10 @@ from fastapi import APIRouter, Depends
 
 from app.schemas.user_settings import UserSettingsRequest, UserSettingsResponse
 from app.services.token_service import oauth2_scheme
-from app.services.user_settings import UserSettingsService, get_user_settings_service
+from app.services.user_settings_service import (
+    UserSettingsService,
+    get_user_settings_service,
+)
 
 router = APIRouter(prefix="/user-settings", tags=["User Settings API"])
 

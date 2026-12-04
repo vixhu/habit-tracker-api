@@ -1,18 +1,18 @@
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.models.email_otps import EmailOTP
+from app.models.email_otp import EmailOTP
+from app.services.email_delivery_service import send_otp_email
 from app.services.token_service import TokenService, get_token_service
-from app.services.transactional_email import send_otp_email
 from app.services.user_service import UserService, get_user_service
 from config import settings
 from database import get_db
 
 
-class EmailService:
+class EmailVerificationService:
     def __init__(
         self, db: Session, token_service: TokenService, user_service: UserService
     ):
@@ -26,7 +26,7 @@ class EmailService:
     def create_email_otp(self, token: str) -> str:
         user = self.user_service.get_user_from_token(token)
         otp = self.generate_otp()
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         new_email_otp = EmailOTP(
             user_id=user.id,
@@ -58,7 +58,7 @@ class EmailService:
             .filter(
                 EmailOTP.user_id == user.id,
                 EmailOTP.otp_code == otp,
-                EmailOTP.expires_at > datetime.now(timezone.utc),
+                EmailOTP.expires_at > datetime.now(UTC),
                 EmailOTP.is_used == False,
             )
             .first()
@@ -77,7 +77,7 @@ class EmailService:
             .filter(
                 EmailOTP.user_id == user_id,
                 EmailOTP.is_used == False,
-                EmailOTP.expires_at > datetime.now(timezone.utc),
+                EmailOTP.expires_at > datetime.now(UTC),
             )
             .all()
         )
@@ -91,9 +91,9 @@ class EmailService:
         return {"status": "success", "message": "Unused OTPs invalidated successfully"}
 
 
-def get_email_service(
+def get_email_verification_service(
     db: Session = Depends(get_db),
     token_service: TokenService = Depends(get_token_service),
     user_service: UserService = Depends(get_user_service),
-) -> EmailService:
-    return EmailService(db, token_service, user_service)
+) -> EmailVerificationService:
+    return EmailVerificationService(db, token_service, user_service)

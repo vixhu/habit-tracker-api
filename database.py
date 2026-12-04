@@ -8,12 +8,19 @@ from config import settings
 
 
 def resolve_database_url(url: str) -> str:
-    if os.getenv("VERCEL") and url.startswith("sqlite"):
-        if url.startswith("sqlite:///./") or url in {
-            "sqlite:///habit_tracker.db",
-            "sqlite:///:memory:",
-        }:
-            return "sqlite:////tmp/habit_tracker.db"
+    if (
+        os.getenv("VERCEL")
+        and url.startswith("sqlite")
+        and (
+            url.startswith("sqlite:///./")
+            or url
+            in {
+                "sqlite:///habit_tracker.db",
+                "sqlite:///:memory:",
+            }
+        )
+    ):
+        return "sqlite:////tmp/habit_tracker.db"
     return url
 
 

@@ -1,5 +1,5 @@
 import hashlib
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -15,8 +15,8 @@ from jwt import (
 )
 from sqlalchemy.orm import Session
 
-from app.models.password_reset_tokens import PasswordResetToken
-from app.models.user_sessions import UserSession
+from app.models.password_reset_token import PasswordResetToken
+from app.models.user_session import UserSession
 from config import settings
 from database import get_db
 
@@ -50,9 +50,9 @@ class TokenService:
             )
             return payload["sub"]
         except ExpiredSignatureError:
-            raise HTTPException(status_code=401, detail="Token has expired")
+            raise HTTPException(status_code=401, detail="Token has expired") from None
         except InvalidTokenError:
-            raise HTTPException(status_code=401, detail="Invalid Token")
+            raise HTTPException(status_code=401, detail="Invalid Token") from None
 
     def verify_refresh_token(self, refresh_token: str) -> int:
         try:
@@ -65,7 +65,7 @@ class TokenService:
         except (ExpiredSignatureError, InvalidTokenError, KeyError, ValueError):
             raise HTTPException(
                 status_code=401, detail="Invalid or expired refresh token"
-            )
+            ) from None
 
         token_hash = self._hash_token(refresh_token)
         session = (
@@ -74,7 +74,7 @@ class TokenService:
                 UserSession.user_id == user_id,
                 UserSession.refresh_token_hash == token_hash,
                 UserSession.is_revoked == False,
-                UserSession.expires_at > datetime.now(timezone.utc),
+                UserSession.expires_at > datetime.now(UTC),
             )
             .first()
         )
@@ -89,7 +89,7 @@ class TokenService:
         return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
     def store_refresh_session(self, user_id: int, refresh_token: str) -> None:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         session = UserSession(
             user_id=user_id,
             refresh_token_hash=self._hash_token(refresh_token),
@@ -111,7 +111,7 @@ class TokenService:
 
     def remove_all_refresh_tokens(self, refresh_token: str) -> None:
         user_id = self.verify_refresh_token(refresh_token)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         sessions = (
             self.db.query(UserSession)
             .filter(UserSession.user_id == user_id, UserSession.is_revoked == False)
@@ -125,7 +125,7 @@ class TokenService:
         self.db.commit()
 
     def revoke_session_by_id(self, user_id: int, session_id: int) -> None:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         session = (
             self.db.query(UserSession)
             .filter(
@@ -144,7 +144,7 @@ class TokenService:
         self.db.commit()
 
     def list_active_sessions(self, user_id: int) -> list[UserSession]:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         return (
             self.db.query(UserSession)
             .filter(
@@ -158,7 +158,7 @@ class TokenService:
 
     def revoke_refresh_token(self, refresh_token: str) -> None:
         token_hash = self._hash_token(refresh_token)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         session = (
             self.db.query(UserSession)
             .filter(
@@ -182,9 +182,9 @@ class TokenService:
             )
             return payload["sub"]
         except ExpiredSignatureError:
-            raise HTTPException(status_code=401, detail="Token has expired")
+            raise HTTPException(status_code=401, detail="Token has expired") from None
         except InvalidTokenError:
-            raise HTTPException(status_code=401, detail="Invalid Token")
+            raise HTTPException(status_code=401, detail="Invalid Token") from None
 
     def invalidate_unused_reset_tokens(self, user_id: int):
         reset_tokens = (
@@ -192,7 +192,7 @@ class TokenService:
             .filter(
                 PasswordResetToken.user_id == user_id,
                 PasswordResetToken.is_used == False,
-                PasswordResetToken.expires_at > datetime.now(timezone.utc),
+                PasswordResetToken.expires_at > datetime.now(UTC),
             )
             .all()
         )
@@ -208,7 +208,9 @@ class TokenService:
             payload = jwt_decode(token, secret, algorithms=[settings.algorithm])
             return payload["sub"]
         except InvalidTokenError:
-            raise HTTPException(status_code=401, detail="Invalid or expired Token")
+            raise HTTPException(
+                status_code=401, detail="Invalid or expired Token"
+            ) from None
 
     def get_password_reset_token(self, reset_token: str):
         user_id = self.verify_temp_token(reset_token)
@@ -219,7 +221,7 @@ class TokenService:
                 PasswordResetToken.reset_token == token_hash,
                 PasswordResetToken.user_id == int(user_id),
                 PasswordResetToken.is_used == False,
-                PasswordResetToken.expires_at > datetime.now(timezone.utc),
+                PasswordResetToken.expires_at > datetime.now(UTC),
             )
             .first()
         )
@@ -234,7 +236,7 @@ class TokenService:
 
     def create_reset_token(self, user_id: int):
         self.invalidate_unused_reset_tokens(user_id)
-        expires_at = datetime.now(timezone.utc) + timedelta(
+        expires_at = datetime.now(UTC) + timedelta(
             minutes=settings.reset_token_expire_minutes
         )
         token = self.create_jwt_token(
@@ -247,7 +249,7 @@ class TokenService:
             reset_token=self._hash_token(token),
             expires_at=expires_at,
             is_used=False,
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
             created_by=user_id,
         )
         self.db.add(new_password_reset_token)
@@ -284,7 +286,7 @@ class TokenService:
     @staticmethod
     def create_jwt_token(data: dict, secret: str, expires_delta: timedelta):
         to_encode = data.copy()
-        issued_at = datetime.now(timezone.utc)
+        issued_at = datetime.now(UTC)
         expire = issued_at + expires_delta
         to_encode.update({"exp": expire, "iat": issued_at})
         return jwt_encode(to_encode, secret, algorithm=settings.algorithm)

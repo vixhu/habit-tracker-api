@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 
-from app.schemas.habits import HabitCreate, HabitResponse, HabitUpdate
+from app.schemas.habit import HabitCreate, HabitResponse, HabitUpdate
 from app.services.habit_service import HabitService, get_habit_service
 from app.services.token_service import oauth2_scheme
 

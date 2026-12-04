@@ -1,16 +1,16 @@
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.models.habit_completions import HabitCompletion
-from app.models.habit_events import HabitEvent
-from app.models.habit_schedules import HabitSchedule
-from app.models.habits import Habit
-from app.models.user_settings import UserSetting
-from app.models.users import User
+from app.models.habit import Habit
+from app.models.habit_completion import HabitCompletion
+from app.models.habit_event import HabitEvent
+from app.models.habit_schedule import HabitSchedule
+from app.models.user import User
+from app.models.user_setting import UserSetting
 from app.services.streak_calculator import (
     InternalDayStatus,
     day_status_for_date,
@@ -20,9 +20,10 @@ from app.services.streak_calculator import (
 from app.services.validation_service import ValidationService
 
 
-def utc_day_window(day: date) -> tuple[datetime, datetime]:
-    day_start = datetime.combine(day, time.min, tzinfo=timezone.utc)
-    return day_start, day_start + timedelta(days=1)
+def utc_day_window(day: date, timezone: tzinfo = UTC) -> tuple[datetime, datetime]:
+    local_start = datetime.combine(day, time.min, tzinfo=timezone)
+    local_end = local_start + timedelta(days=1)
+    return local_start.astimezone(UTC), local_end.astimezone(UTC)
 
 
 def get_user_habit(db: Session, user_id: int, habit_id: int) -> Habit:
@@ -75,8 +76,9 @@ def find_event_on_day(
     habit_id: int,
     event_type: str,
     on_date: date,
+    timezone: tzinfo = UTC,
 ) -> HabitEvent | None:
-    day_start, day_end = utc_day_window(on_date)
+    day_start, day_end = utc_day_window(on_date, timezone)
     return (
         db.query(HabitEvent)
         .filter(
@@ -115,7 +117,17 @@ def assert_no_completion_or_skip_on_day(
 ) -> None:
     if find_completion_on_day(db, user.id, habit.id, on_date) is not None:
         raise HTTPException(status_code=400, detail="Habit already completed")
-    if find_event_on_day(db, user.id, habit.id, "skipped", on_date) is not None:
+    if (
+        find_event_on_day(
+            db,
+            user.id,
+            habit.id,
+            "skipped",
+            on_date,
+            user_timezone(user),
+        )
+        is not None
+    ):
         raise HTTPException(status_code=400, detail="Habit already skipped")
 
 
@@ -197,7 +209,7 @@ def batch_event_dates(
     for row in rows:
         event_day = row.event_date
         if event_day.tzinfo is None:
-            event_day = event_day.replace(tzinfo=timezone.utc)
+            event_day = event_day.replace(tzinfo=UTC)
         local_day = event_day.astimezone(tz).date()
         if local_day < from_date or local_day > to_date:
             continue

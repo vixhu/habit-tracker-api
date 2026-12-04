@@ -88,7 +88,7 @@ def get_completion_rate(
 @router.get(
     "/habit/{habit_id}/consistency-score",
     response_model=ConsistencyScoreResponse,
-    description="Consistency score (0–100); defaults to the last 30 days.",
+    description="Consistency score (0-100); defaults to the last 30 days.",
 )
 def get_consistency_score(
     habit_id: int,

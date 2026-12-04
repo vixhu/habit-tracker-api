@@ -1,25 +1,46 @@
-"""Register all ORM models and create tables when missing (Vercel / fresh SQLite)."""
+"""Register all ORM models and create missing database tables."""
 
 from sqlalchemy.exc import OperationalError
 
-import app.models.ai_insights  # noqa: F401
-import app.models.email_otps  # noqa: F401
-import app.models.habit_completions  # noqa: F401
-import app.models.habit_events  # noqa: F401
-import app.models.habit_schedules  # noqa: F401
-import app.models.habits  # noqa: F401
-import app.models.password_reset_tokens  # noqa: F401
-import app.models.user_sessions  # noqa: F401
-import app.models.user_settings  # noqa: F401
-import app.models.users  # noqa: F401
+from app.models import (
+    ai_insight,
+    email_otp,
+    habit,
+    habit_completion,
+    habit_event,
+    habit_schedule,
+    password_reset_token,
+    user,
+    user_session,
+    user_setting,
+)
 from config import settings
 from database import Base, engine
 
+_MODEL_MODULES = (
+    ai_insight,
+    email_otp,
+    habit,
+    habit_completion,
+    habit_event,
+    habit_schedule,
+    password_reset_token,
+    user,
+    user_session,
+    user_setting,
+)
+
+
+def register_models() -> None:
+    """Import every ORM model so SQLAlchemy metadata is complete."""
+    if not _MODEL_MODULES:
+        raise RuntimeError("No ORM models are registered")
+
 
 def ensure_tables() -> None:
+    register_models()
     if not settings.should_bootstrap_tables:
         return
-    # D1 rejects the PRAGMA table_info checks SQLAlchemy uses for checkfirst.
     for table in Base.metadata.sorted_tables:
         try:
             table.create(bind=engine, checkfirst=False)

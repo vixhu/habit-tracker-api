@@ -1,11 +1,11 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import Depends, HTTPException
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from app.models.habit_schedules import HabitSchedule
-from app.models.habits import Habit
+from app.models.habit import Habit
+from app.models.habit_schedule import HabitSchedule
 from app.schemas.habit_schedule import (
     HabitScheduleCreate,
     HabitScheduleReplace,
@@ -39,7 +39,7 @@ class HabitScheduleService:
             habit_schedule.habit_id, token
         )
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         new_habit_schedule = HabitSchedule(
             habit_id=habit.id,
             day_of_week=habit_schedule.day_of_week,
@@ -74,7 +74,7 @@ class HabitScheduleService:
     def update_schedule(self, habit_schedule: HabitScheduleUpdate, token):
         user = self.user_service.get_user_from_token(token)
         self.validation_service.validate_schedule(habit_schedule)
-        self.validation_service.check_if_user_habit_exists(
+        habit = self.validation_service.check_if_user_habit_exists(
             habit_schedule.habit_id, token
         )
         habit_schedule_data = (
@@ -83,11 +83,11 @@ class HabitScheduleService:
             )
         )
 
-        habit_schedule_data.id = habit_schedule.id
+        habit_schedule_data.habit_id = habit.id
         habit_schedule_data.day_of_week = habit_schedule.day_of_week
         habit_schedule_data.target_time = habit_schedule.target_time
         habit_schedule_data.is_active = habit_schedule.is_active
-        habit_schedule_data.updated_at = datetime.now(timezone.utc)
+        habit_schedule_data.updated_at = datetime.now(UTC)
         habit_schedule_data.updated_by = user.id
 
         self.db.commit()
@@ -119,7 +119,7 @@ class HabitScheduleService:
                 HabitSchedule.habit_id == habit.id
             ).delete(synchronize_session=False)
 
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
 
             for schedule in habit_schedule.schedules:
                 self.db.add(
@@ -145,7 +145,6 @@ class HabitScheduleService:
 
     def delete_schedule(self, id, token):
         self.user_service.get_user_from_token(token)
-        self.validation_service.check_if_user_habit_schedule_exists(id, token)
         habit_schedule_data = (
             self.validation_service.check_if_user_habit_schedule_exists(id, token)
         )

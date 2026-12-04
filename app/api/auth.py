@@ -11,8 +11,8 @@ from app.schemas.auth import (
     VerifyEmailRequest,
 )
 from app.schemas.availability import AvailabilityResponse
-from app.schemas.sessions import SessionListResponse
-from app.schemas.users import MessageResponse, UserCreate, UserPrivate
+from app.schemas.session import SessionListResponse
+from app.schemas.user import MessageResponse, UserCreate, UserPrivate
 from app.services.auth_service import AuthService, get_auth_service
 from app.services.token_service import get_bearer_token
 from config import settings

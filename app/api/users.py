@@ -1,12 +1,15 @@
 from fastapi import APIRouter, Depends
 
-from app.schemas.users import (
+from app.schemas.user import (
     EmailUpdateRequest,
     MessageResponse,
     UserPrivate,
     UserUpdate,
 )
-from app.services.email_service import EmailService, get_email_service
+from app.services.email_verification_service import (
+    EmailVerificationService,
+    get_email_verification_service,
+)
 from app.services.token_service import get_bearer_token
 from app.services.user_service import UserService, get_user_service
 
@@ -55,12 +58,14 @@ def update_email(
     body: EmailUpdateRequest,
     token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
-    email_service: EmailService = Depends(get_email_service),
+    email_verification_service: EmailVerificationService = Depends(
+        get_email_verification_service
+    ),
 ):
     user_service.assert_path_username(username, token)
     result = user_service.update_email(body.email, token)
     if result.get("requires_verification"):
-        otp_result = email_service.send_otp(token)
+        otp_result = email_verification_service.send_otp(token)
         response = MessageResponse(
             status=result["status"],
             message=result["message"],

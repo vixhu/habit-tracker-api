@@ -3,10 +3,10 @@ from datetime import date, datetime
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.models.habit_completions import HabitCompletion
-from app.models.habit_schedules import HabitSchedule
-from app.models.habits import Habit
-from app.models.users import User
+from app.models.habit import Habit
+from app.models.habit_completion import HabitCompletion
+from app.models.habit_schedule import HabitSchedule
+from app.models.user import User
 from app.services.token_service import TokenService, normalize_bearer_token
 from database import get_db
 
@@ -16,9 +16,7 @@ class ValidationService:
         self.db = db
 
     def username_taken(self, username: str) -> bool:
-        return (
-            self.db.query(User).filter(User.username == username).first() is not None
-        )
+        return self.db.query(User).filter(User.username == username).first() is not None
 
     def email_taken(self, email: str) -> bool:
         return self.db.query(User).filter(User.email == email).first() is not None

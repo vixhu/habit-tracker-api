@@ -1,15 +1,16 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.models.habit_completions import HabitCompletion
-from app.models.habit_events import HabitEvent
-from app.models.habit_schedules import HabitSchedule
-from app.models.habits import Habit
-from app.models.user_settings import UserSetting
-from app.models.users import User
-from app.schemas.users import (
+from app.models.habit import Habit
+from app.models.habit_completion import HabitCompletion
+from app.models.habit_event import HabitEvent
+from app.models.habit_schedule import HabitSchedule
+from app.models.user import User
+from app.models.user_setting import UserSetting
+from app.schemas.user import (
     PublicHabitSummary,
     PublicProfileResponse,
     UserPrivate,
@@ -53,7 +54,7 @@ class UserService:
         user.username = user_update.username
         user.first_name = user_update.first_name
         user.last_name = user_update.last_name
-        user.updated_at = datetime.now(timezone.utc)
+        user.updated_at = datetime.now(UTC)
         user.updated_by = user.id
         self.db.commit()
         return {"status": "success", "message": "Profile updated successfully"}
@@ -120,13 +121,14 @@ class UserService:
         self.validation_service.check_if_email_exists(email)
         user.email = email
         user.is_email_verified = False
-        user.updated_at = datetime.now(timezone.utc)
+        user.updated_at = datetime.now(UTC)
         user.updated_by = user.id
         self.db.commit()
         return {
             "status": "success",
             "message": (
-                "Email updated. Verify your new address using the OTP sent to your inbox."
+                "Email updated. Verify your new address using the OTP sent "
+                "to your inbox."
             ),
             "requires_verification": True,
         }
@@ -152,7 +154,7 @@ class UserService:
         )
         events = self.db.query(HabitEvent).filter(HabitEvent.user_id == user.id).all()
         return {
-            "exported_at": datetime.now(timezone.utc).isoformat(),
+            "exported_at": datetime.now(UTC).isoformat(),
             "user": UserPrivate.model_validate(user).model_dump(mode="json"),
             "settings": self._row_dict(settings_row) if settings_row else None,
             "habits": [self._row_dict(h) for h in habits],
@@ -170,15 +172,19 @@ class UserService:
     def update_avatar(self, avatar_url, token):
         user = self.get_user_from_token(token)
         user.avatar_url = avatar_url
-        user.updated_at = datetime.now(timezone.utc)
+        user.updated_at = datetime.now(UTC)
         user.updated_by = user.id
         self.db.commit()
         return {"status": "success", "message": "Avatar updated successfully"}
 
-    def update_timezone(self, timezone, token):
+    def update_timezone(self, timezone_name: str, token):
         user = self.get_user_from_token(token)
-        user.timezone = timezone
-        user.updated_at = datetime.now(timezone.utc)
+        try:
+            ZoneInfo(timezone_name)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise HTTPException(status_code=400, detail="Invalid timezone") from None
+        user.timezone = timezone_name
+        user.updated_at = datetime.now(UTC)
         user.updated_by = user.id
         self.db.commit()
         return {"status": "success", "message": "Timezone updated successfully"}
@@ -187,7 +193,7 @@ class UserService:
         user = self.get_user_from_token(token)
         if user.id == user_id:
             user.is_active = False
-            user.deleted_at = datetime.now(timezone.utc)
+            user.deleted_at = datetime.now(UTC)
             user.deleted_by = user_id
             self.db.commit()
             return {"status": "success", "message": "Account deleted successfully"}

@@ -1,9 +1,9 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.models.habit_events import HabitEvent
+from app.models.habit_event import HabitEvent
 from app.services.habit_day_utils import (
     assert_habit_scheduled_on_date,
     assert_habit_trackable,
@@ -12,6 +12,7 @@ from app.services.habit_day_utils import (
     get_user_habit,
     utc_day_window,
 )
+from app.services.streak_calculator import user_timezone, user_today
 from app.services.user_service import UserService, get_user_service
 from app.services.validation_service import ValidationService, get_validation_service
 from database import get_db
@@ -44,8 +45,8 @@ class HabitTrackingService:
         habit = get_user_habit(self.db, user.id, habit_id)
         assert_habit_trackable(habit)
 
-        now = datetime.now(timezone.utc)
-        today = now.date()
+        now = datetime.now(UTC)
+        today = user_today(user)
         assert_habit_scheduled_on_date(self.db, habit, today)
         assert_no_completion_or_skip_on_day(self.db, user, habit, today)
 
@@ -69,12 +70,22 @@ class HabitTrackingService:
         habit = get_user_habit(self.db, user.id, habit_id)
         assert_habit_trackable(habit)
 
-        now = datetime.now(timezone.utc)
-        today = now.date()
+        now = datetime.now(UTC)
+        today = user_today(user)
         assert_habit_scheduled_on_date(self.db, habit, today)
         assert_no_completion_or_skip_on_day(self.db, user, habit, today)
 
-        if find_event_on_day(self.db, user.id, habit.id, "missed", today) is not None:
+        if (
+            find_event_on_day(
+                self.db,
+                user.id,
+                habit.id,
+                "missed",
+                today,
+                user_timezone(user),
+            )
+            is not None
+        ):
             raise HTTPException(status_code=400, detail="Habit already missed")
 
         self.db.add(
@@ -121,8 +132,15 @@ class HabitTrackingService:
         habit = get_user_habit(self.db, user.id, habit_id)
         assert_habit_trackable(habit)
 
-        today = datetime.now(timezone.utc).date()
-        existing_miss = find_event_on_day(self.db, user.id, habit.id, "missed", today)
+        today = user_today(user)
+        existing_miss = find_event_on_day(
+            self.db,
+            user.id,
+            habit.id,
+            "missed",
+            today,
+            user_timezone(user),
+        )
         if existing_miss is None:
             raise HTTPException(status_code=400, detail="Habit not missed today")
 
@@ -135,10 +153,17 @@ class HabitTrackingService:
         habit = get_user_habit(self.db, user.id, habit_id)
         assert_habit_trackable(habit)
 
-        today = datetime.now(timezone.utc).date()
+        today = user_today(user)
         assert_habit_scheduled_on_date(self.db, habit, today)
 
-        existing_skip = find_event_on_day(self.db, user.id, habit.id, "skipped", today)
+        existing_skip = find_event_on_day(
+            self.db,
+            user.id,
+            habit.id,
+            "skipped",
+            today,
+            user_timezone(user),
+        )
         if existing_skip is None:
             raise HTTPException(status_code=400, detail="Habit not skipped")
 
@@ -159,7 +184,7 @@ class HabitTrackingService:
     def get_miss_by_date(self, on_date: date, token):
         user = self.user_service.get_user_from_token(token)
         self.validation_service.validate_schedule_date(on_date)
-        day_start, day_end = utc_day_window(on_date)
+        day_start, day_end = utc_day_window(on_date, user_timezone(user))
         misses = (
             self.db.query(HabitEvent)
             .filter(

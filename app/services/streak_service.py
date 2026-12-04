@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.models.habits import Habit
+from app.models.habit import Habit
 from app.schemas.streak import (
     CompletionRateResponse,
     ConsistencyScoreResponse,
@@ -24,12 +24,16 @@ from app.services.habit_day_utils import (
     validate_date_range,
 )
 from app.services.streak_calculator import (
+    InternalDayStatus,
     completion_rate,
     consistency_score,
+    day_status_for_date,
     history_series,
+    is_streak_success,
     longest_streak_segment,
     scheduled_dates,
     streak_length_backward,
+    user_timezone,
     user_today,
     week_bounds,
 )
@@ -39,13 +43,12 @@ from database import get_db
 
 DEFAULT_RANGE_DAYS = 30
 
-# Re-export calculator symbols for existing imports from streak_service.
-from app.services.streak_calculator import (  # noqa: E402,F401
-    InternalDayStatus,
-    day_status_for_date,
-    is_streak_success,
-    user_timezone,
-)
+__all__ = [
+    "InternalDayStatus",
+    "day_status_for_date",
+    "is_streak_success",
+    "user_timezone",
+]
 
 
 class StreakService:
@@ -224,7 +227,7 @@ class StreakService:
         scheduled, status_by_date, today = self._load_context(
             user, habit, from_date, to_date
         )
-        scheduled_count, successful, rate = completion_rate(scheduled, status_by_date)
+        scheduled_count, _successful, rate = completion_rate(scheduled, status_by_date)
         streak_at_end = streak_length_backward(
             scheduled, status_by_date, to_date, today
         )

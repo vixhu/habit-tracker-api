@@ -15,9 +15,7 @@ def test_auth_me(client, auth_headers):
 
 
 def test_check_username_available(client):
-    response = client.get(
-        "/auth/check-username", params={"username": "brand_new_user"}
-    )
+    response = client.get("/auth/check-username", params={"username": "brand_new_user"})
     assert response.status_code == 200
     assert response.json()["available"] is True
 
@@ -43,6 +41,30 @@ def test_sessions_list(client, auth_headers):
     response = client.get("/auth/sessions", headers=headers)
     assert response.status_code == 200
     assert len(response.json()["sessions"]) >= 1
+
+
+def test_update_timezone(client, auth_headers):
+    headers = {"Authorization": auth_headers["Authorization"]}
+    response = client.put(
+        f"/users/{auth_headers['username']}/timezone",
+        headers=headers,
+        params={"timezone": "Asia/Kolkata"},
+    )
+    assert response.status_code == 200
+
+    profile = client.get("/users/me", headers=headers)
+    assert profile.json()["timezone"] == "Asia/Kolkata"
+
+
+def test_update_timezone_rejects_invalid_zone(client, auth_headers):
+    headers = {"Authorization": auth_headers["Authorization"]}
+    response = client.put(
+        f"/users/{auth_headers['username']}/timezone",
+        headers=headers,
+        params={"timezone": "Not/A_Real_Zone"},
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Invalid timezone"
 
 
 def test_undo_miss(client, auth_headers):
