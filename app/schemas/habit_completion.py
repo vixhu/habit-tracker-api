@@ -1,13 +1,13 @@
 from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel
 
 
 class HabitCompletionCreate(BaseModel):
-    habit_id: int = Field(gt=0)
+    habit_id: int
     completed_at: datetime
-    value: int = Field(ge=0)
-    source: str = Field(min_length=1, max_length=50)
+    value: int
+    source: str
 
 
 class HabitCompletionUpdate(BaseModel):
@@ -15,13 +15,11 @@ class HabitCompletionUpdate(BaseModel):
     user_id: int
     habit_id: int
     completed_at: datetime
-    value: int = Field(ge=0)
-    source: str = Field(min_length=1, max_length=50)
+    value: int
+    source: str
 
 
 class HabitCompletionResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
     id: int
     user_id: int
     habit_id: int

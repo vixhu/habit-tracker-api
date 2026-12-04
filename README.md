@@ -1,48 +1,77 @@
 # Habit Tracker API
 
-FastAPI backend for habits, completions, tracking, streaks, and dashboard analytics. It runs on Cloudflare Python Workers and stores data in native D1.
+FastAPI backend for habits, completions, tracking, streaks, and dashboard analytics.
 
 ## Setup
 
-1. Install dependencies:
+1. Create a virtual environment and install dependencies:
 
 ```bash
-uv sync --group dev
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
 ```
 
-2. Set long random `ACCESS_SECRET`, `REFRESH_SECRET`, and `TEMP_SECRET` before production. Keep `DEBUG_RETURN_OTP=true` only locally.
-
-3. Run the API:
+2. Environment variables:
 
 ```bash
-uv run pywrangler dev
+copy .env.example .env
 ```
 
-`GET /health/routers` reports whether every router loaded. `GET /health/database` checks the `DB` binding.
+Copy `.env.example` to `.env` for local SQLite dev. Set long random `ACCESS_SECRET`, `REFRESH_SECRET`, and `TEMP_SECRET` before any production deploy. Keep `DEBUG_RETURN_OTP=true` only locally; set `DEBUG_RETURN_OTP=false` on Vercel. See `.env.example` for CORS, email (`EMAIL_PROVIDER`), and `PASSWORD_RESET_URL_BASE`.
+
+3. Create tables (development):
+
+```bash
+python scripts/bootstrap_db.py
+```
+
+4. Run the API:
+
+```bash
+uvicorn main:app --reload
+```
+
+Open `http://127.0.0.1:8000/docs` for Swagger UI.
 
 ## Cloudflare D1
 
-The Worker uses the `DB` binding in `wrangler.jsonc`.
+Production data lives in D1 database **`habit-tracker`** (`CLOUDFLARE_D1_DATABASE_ID` in `.env`). Local FastAPI still uses `DATABASE_URL` (SQLite file). Bindings are defined in [`wrangler.jsonc`](wrangler.jsonc).
 
-- Database name: `habit-tracker`
-- Database ID: `f11b79a2-79f9-41de-b2d7-26c23c7f6a68`
-
-Apply a new SQL file with:
+Run SQL against the remote database:
 
 ```bash
-npx wrangler d1 execute habit-tracker --remote --file=migrations/0002_indexes.sql
+wrangler d1 execute habit-tracker --remote --command "SELECT 1"
 ```
 
-Passwords are stored as `d1pbkdf2` hashes because the bcrypt extension does not load in Python Workers. Existing `$2` hashes are checked only when the `bcrypt` package can be imported.
+Use `--file=schema.sql` instead of `--command` for migrations. Install Wrangler with `npm install -D wrangler@latest` if needed.
 
-Email uses the log provider by default. `EMAIL_PROVIDER=resend` calls Resend with `fetch` inside the Worker. SMTP is available only outside the Worker runtime.
+## Deploy on Vercel
+
+Vercel installs Python dependencies from **`pyproject.toml`** (not only `requirements.txt`). Entrypoint is **`main.py`** (`app`).
+
+**Required** in Vercel → Settings → Environment Variables (enable for **Production** and **Preview**):
+
+- `D1_BRIDGE_URL` and `D1_BRIDGE_SECRET` — persistent D1 via `bridge/`. Without them the API falls back to SQLite, and on Vercel that file is ephemeral, so logins disappear and a cold start can 500.
+- `ACCESS_SECRET`, `REFRESH_SECRET`, `TEMP_SECRET`
+- `DEBUG_RETURN_OTP=false`
+- `CORS_ORIGINS` — comma-separated frontend URLs (not `*` when using cookies)
+- `BOOTSTRAP_TABLES=false` — use Alembic / D1 SQL migrations in production
+
+`DATABASE_URL` is the local SQLite file when the bridge variables are empty. For Postgres use the **`postgresql+psycopg://`** scheme (not `psycopg2`).
+
+If you see **`500 FUNCTION_INVOCATION_FAILED`**, the function usually crashed while importing the app: missing `DATABASE_URL`, a Postgres URL without the `psycopg` driver, or env vars not applied to the deployment environment. Check **Deployments → … → Runtime Logs**.
 
 ## Formatting
 
 ```bash
-uv run ruff format app main.py config.py database.py worker.py
-uv run ruff check app main.py config.py database.py worker.py
-uv run pytest
+ruff format app main.py config.py database.py scripts
+ruff check app main.py config.py database.py scripts
+```
+
+## Tests
+
+```bash
+pytest
 ```
 
 ## API overview
@@ -51,9 +80,9 @@ uv run pytest
 |------|--------|
 | Auth | `/auth` (register, login, refresh, password reset, email verify) |
 | Habits | `/habits` |
-| Completions | `/habit-completions` |
-| Schedules | `/habit-schedules` |
-| Tracking | `/habit-events` |
+| Completions | `/habit-completion` |
+| Schedules | `/habit-schedule` |
+| Tracking | `/habit-tracking` |
 | Streaks | `/streaks` |
 | Dashboard | `/dashboard` |
 | Settings | `/user-settings` |
@@ -62,4 +91,8 @@ uv run pytest
 | Insights | `/insights` |
 | Health | `/health` |
 
-Also: `GET /users/me`, `GET /users/me/export`, `GET /auth/me`, `GET /auth/sessions`, `GET /auth/check-username`, `GET /auth/check-email`, and `DELETE /habits/{habit_id}/events/miss`.
+Also: `GET /users/me`, `GET /users/me/export`, `GET /auth/me`, `GET /auth/sessions`, `GET /auth/check-username`, `GET /auth/check-email`, `POST /habit-tracking/undo-miss/{habit_id}`.
+
+## AI insights
+
+The dashboard may read `ai_insights` rows when present; there is no CRUD API for insights yet.

@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.streaks import DayStatus
+from app.schemas.streak import DayStatus
 
 AtRiskReason = Literal["pending_today", "missed_yesterday", "streak_at_risk"]
 ActivityType = Literal["completed", "skipped", "missed"]
@@ -19,7 +19,7 @@ class DashboardHabitItem(BaseModel):
     value: float | None = None
 
 
-class TodayCompletionsSummary(BaseModel):
+class TodaysCompletionsSummary(BaseModel):
     scheduled: int
     completed: int
     skipped: int
@@ -35,9 +35,9 @@ class DashboardHighlights(BaseModel):
     unread_insights_count: int
 
 
-class TodayDashboardResponse(BaseModel):
+class TodaysDashboardResponse(BaseModel):
     date: date
-    summary: TodayCompletionsSummary
+    summary: TodaysCompletionsSummary
     habits: list[DashboardHabitItem]
     highlights: DashboardHighlights
 

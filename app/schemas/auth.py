@@ -1,9 +1,9 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel
 
 
 class LoginRequest(BaseModel):
-    username: str = Field(min_length=3, max_length=254)
-    password: str = Field(min_length=8, max_length=128)
+    username: str
+    password: str
 
 
 class RefreshRequest(BaseModel):
@@ -15,23 +15,17 @@ class LogoutAllRequest(BaseModel):
 
 
 class ResetPasswordRequest(BaseModel):
-    new_password: str = Field(min_length=8, max_length=128)
+    new_password: str
 
 
 class ChangePasswordRequest(BaseModel):
-    current_password: str = Field(min_length=8, max_length=128)
-    new_password: str = Field(min_length=8, max_length=128)
+    current_password: str
+    new_password: str
 
 
 class VerifyEmailRequest(BaseModel):
-    verification_code: str = Field(min_length=4, max_length=12)
+    verification_code: str
 
 
-class PasswordResetRequest(BaseModel):
-    email: EmailStr
-
-
-class TokenPairResponse(BaseModel):
-    access_token: str
-    refresh_token: str
-    token_type: str = "bearer"
+class ForgetPasswordRequest(BaseModel):
+    email: str

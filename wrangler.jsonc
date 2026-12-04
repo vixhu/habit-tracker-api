@@ -1,18 +1,11 @@
 {
-	"name": "habit-tracker-api",
-	"main": "worker.py",
-	"compatibility_date": "2026-04-04",
-	"compatibility_flags": [
-		"python_workers"
-	],
-	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "habit-tracker",
-			"database_id": "f11b79a2-79f9-41de-b2d7-26c23c7f6a68"
-		}
-	],
-	"observability": {
-		"enabled": true
-	}
+  "name": "habit-tracker-api",
+  "compatibility_date": "2026-04-04",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "habit-tracker",
+      "database_id": "a8d25c23-b702-4313-a18f-f99dc2e5daf7"
+    }
+  ]
 }

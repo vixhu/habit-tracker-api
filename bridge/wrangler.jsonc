@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "habit-sql-bridge",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-04",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "habit-tracker-v2",
+      "database_id": "e638bd5a-b3fc-4f45-90f2-73d4ada885ac"
+    }
+  ]
+}

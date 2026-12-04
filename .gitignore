@@ -8,8 +8,6 @@ habit_tracker.db
 .ruff_cache/
 .pytest_cache/
 .wrangler/
-.venv-workers/
 node_modules/
 
 .vercel
-/python_modules
