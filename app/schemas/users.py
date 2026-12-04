@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -65,8 +66,26 @@ class PublicProfileResponse(BaseModel):
     habits: list[PublicHabitSummary]
 
 
+class UserDataExportResponse(BaseModel):
+    exported_at: datetime
+    user: UserPrivate
+    settings: dict[str, Any] | None
+    habits: list[dict[str, Any]]
+    habit_schedules: list[dict[str, Any]]
+    habit_completions: list[dict[str, Any]]
+    habit_events: list[dict[str, Any]]
+
+
 class EmailUpdateRequest(BaseModel):
     email: EmailStr
+
+
+class AvatarUpdateRequest(BaseModel):
+    avatar_url: str = Field(min_length=1, max_length=2048)
+
+
+class TimezoneUpdateRequest(BaseModel):
+    timezone: str = Field(min_length=1, max_length=255)
 
 
 class MessageResponse(BaseModel):
