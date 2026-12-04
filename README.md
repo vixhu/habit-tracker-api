@@ -17,15 +17,9 @@ python -m venv .venv
 copy .env.example .env
 ```
 
-Copy `.env.example` to `.env` for local SQLite dev. Set long random `ACCESS_SECRET`, `REFRESH_SECRET`, and `TEMP_SECRET` before any production deploy. Keep `DEBUG_RETURN_OTP=true` only locally; set `DEBUG_RETURN_OTP=false` on Vercel. See `.env.example` for CORS, email (`EMAIL_PROVIDER`), and `PASSWORD_RESET_URL_BASE`.
+Copy `.env.example` to `.env` for local SQLite development. Set long random `ACCESS_SECRET`, `REFRESH_SECRET`, and `TEMP_SECRET` before any production deployment. Keep `DEBUG_RETURN_OTP=true` only locally. See `.env.example` for CORS, email (`EMAIL_PROVIDER`), and `PASSWORD_RESET_URL_BASE`.
 
-3. Create tables (development):
-
-```bash
-python scripts/bootstrap_db.py
-```
-
-4. Run the API:
+3. Run the API:
 
 ```bash
 uvicorn main:app --reload
@@ -33,13 +27,17 @@ uvicorn main:app --reload
 
 Open `http://127.0.0.1:8000/docs` for Swagger UI.
 
-## Deploy on Vercel
+Development tables are created automatically when `BOOTSTRAP_TABLES=true`. For
+managed environments, set it to `false` and apply schema changes with Alembic:
 
-Vercel installs Python dependencies from **`pyproject.toml`** (not only `requirements.txt`). Entrypoint is **`main.py`** (`app`).
+```bash
+alembic revision --autogenerate -m "describe change"
+alembic upgrade head
+```
 
-**Required** in Vercel → Settings → Environment Variables (enable for **Production** and **Preview**):
+## Production configuration
 
-- `DATABASE_URL` — use a persistent production database such as Postgres. A SQLite file on Vercel is ephemeral.
+- `DATABASE_URL` — use a persistent production database such as Postgres.
 - `ACCESS_SECRET`, `REFRESH_SECRET`, `TEMP_SECRET`
 - `DEBUG_RETURN_OTP=false`
 - `CORS_ORIGINS` — comma-separated frontend URLs (not `*` when using cookies)
@@ -47,13 +45,11 @@ Vercel installs Python dependencies from **`pyproject.toml`** (not only `require
 
 For Postgres, use the **`postgresql+psycopg://`** scheme (not `psycopg2`).
 
-If you see **`500 FUNCTION_INVOCATION_FAILED`**, the function usually crashed while importing the app: missing `DATABASE_URL`, a Postgres URL without the `psycopg` driver, or env vars not applied to the deployment environment. Check **Deployments → … → Runtime Logs**.
-
 ## Formatting
 
 ```bash
-ruff format app main.py config.py database.py scripts
-ruff check app main.py config.py database.py scripts
+ruff format .
+ruff check .
 ```
 
 ## Tests

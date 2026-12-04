@@ -1,5 +1,3 @@
-import os
-
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy.pool import NullPool, StaticPool
@@ -7,25 +5,8 @@ from sqlalchemy.pool import NullPool, StaticPool
 from config import settings
 
 
-def resolve_database_url(url: str) -> str:
-    if (
-        os.getenv("VERCEL")
-        and url.startswith("sqlite")
-        and (
-            url.startswith("sqlite:///./")
-            or url
-            in {
-                "sqlite:///habit_tracker.db",
-                "sqlite:///:memory:",
-            }
-        )
-    ):
-        return "sqlite:////tmp/habit_tracker.db"
-    return url
-
-
 def _engine():
-    database_url = resolve_database_url(settings.database_url)
+    database_url = settings.database_url
     if ":memory:" in database_url:
         return create_engine(
             database_url,

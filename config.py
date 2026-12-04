@@ -1,4 +1,3 @@
-import os
 import warnings
 from functools import cached_property
 
@@ -52,9 +51,7 @@ class Settings(BaseSettings):
 
     @cached_property
     def is_production(self) -> bool:
-        if self.app_env in {"production", "prod"}:
-            return True
-        return bool(os.getenv("VERCEL"))
+        return self.app_env in {"production", "prod"}
 
     @cached_property
     def cors_origin_list(self) -> list[str]:
@@ -69,8 +66,6 @@ class Settings(BaseSettings):
 
     @cached_property
     def should_bootstrap_tables(self) -> bool:
-        if os.getenv("VERCEL"):
-            return False
         return self.bootstrap_tables
 
     def validate_runtime(self) -> None:
