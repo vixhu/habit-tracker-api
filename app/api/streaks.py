@@ -21,38 +21,38 @@ router = APIRouter(prefix="/streaks", tags=["Streaks API"])
     response_model=StreakCountResponse,
     description="Current streak as of today (user timezone) or optional as_of_date.",
 )
-def get_current_streak(
+async def get_current_streak(
     habit_id: int,
     as_of_date: date | None = None,
     token: str = Depends(oauth2_scheme),
     streak_service: StreakService = Depends(get_streak_service),
 ):
-    return streak_service.get_current_streak(habit_id, token, as_of_date)
+    return await streak_service.get_current_streak(habit_id, token, as_of_date)
 
 
 @router.get(
     "/habit/{habit_id}/longest",
     response_model=LongestStreakResponse,
 )
-def get_longest_streak(
+async def get_longest_streak(
     habit_id: int,
     token: str = Depends(oauth2_scheme),
     streak_service: StreakService = Depends(get_streak_service),
 ):
-    return streak_service.get_longest_streak(habit_id, token)
+    return await streak_service.get_longest_streak(habit_id, token)
 
 
 @router.get(
     "/habit/{habit_id}/at-date/{as_of_date}",
     response_model=StreakCountResponse,
 )
-def get_streak_at_date(
+async def get_streak_at_date(
     habit_id: int,
     as_of_date: date,
     token: str = Depends(oauth2_scheme),
     streak_service: StreakService = Depends(get_streak_service),
 ):
-    return streak_service.get_streak_at_date(habit_id, token, as_of_date)
+    return await streak_service.get_streak_at_date(habit_id, token, as_of_date)
 
 
 @router.get(
@@ -60,14 +60,14 @@ def get_streak_at_date(
     response_model=StreakHistoryResponse,
     description="Daily streak history; defaults to last 30 days if dates omitted.",
 )
-def get_streak_history(
+async def get_streak_history(
     habit_id: int,
     from_date: date | None = None,
     to_date: date | None = None,
     token: str = Depends(oauth2_scheme),
     streak_service: StreakService = Depends(get_streak_service),
 ):
-    return streak_service.get_streak_history(habit_id, token, from_date, to_date)
+    return await streak_service.get_streak_history(habit_id, token, from_date, to_date)
 
 
 @router.get(
@@ -75,14 +75,14 @@ def get_streak_history(
     response_model=CompletionRateResponse,
     description="Completion rate over scheduled days; defaults to the last 30 days.",
 )
-def get_completion_rate(
+async def get_completion_rate(
     habit_id: int,
     from_date: date | None = None,
     to_date: date | None = None,
     token: str = Depends(oauth2_scheme),
     streak_service: StreakService = Depends(get_streak_service),
 ):
-    return streak_service.get_completion_rate(habit_id, token, from_date, to_date)
+    return await streak_service.get_completion_rate(habit_id, token, from_date, to_date)
 
 
 @router.get(
@@ -90,14 +90,14 @@ def get_completion_rate(
     response_model=ConsistencyScoreResponse,
     description="Consistency score (0–100); defaults to the last 30 days.",
 )
-def get_consistency_score(
+async def get_consistency_score(
     habit_id: int,
     from_date: date | None = None,
     to_date: date | None = None,
     token: str = Depends(oauth2_scheme),
     streak_service: StreakService = Depends(get_streak_service),
 ):
-    return streak_service.get_consistency_score(habit_id, token, from_date, to_date)
+    return await streak_service.get_consistency_score(habit_id, token, from_date, to_date)
 
 
 @router.get(
@@ -105,10 +105,10 @@ def get_consistency_score(
     response_model=WeeklySuccessRateResponse,
     description="Weekly success rate for the week containing week_start.",
 )
-def get_weekly_success_rate(
+async def get_weekly_success_rate(
     habit_id: int,
     week_start: date,
     token: str = Depends(oauth2_scheme),
     streak_service: StreakService = Depends(get_streak_service),
 ):
-    return streak_service.get_weekly_success_rate(habit_id, token, week_start)
+    return await streak_service.get_weekly_success_rate(habit_id, token, week_start)

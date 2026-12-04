@@ -3,14 +3,8 @@ from __future__ import annotations
 from datetime import date, datetime, time, timedelta, timezone
 
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
 
-from app.models.habit_completions import HabitCompletion
-from app.models.habit_events import HabitEvent
-from app.models.habit_schedules import HabitSchedule
-from app.models.habits import Habit
-from app.models.user_settings import UserSetting
-from app.models.users import User
+from app.d1 import fetch_all, fetch_one, placeholders
 from app.services.streak_calculator import (
     InternalDayStatus,
     day_status_for_date,
@@ -25,42 +19,38 @@ def utc_day_window(day: date) -> tuple[datetime, datetime]:
     return day_start, day_start + timedelta(days=1)
 
 
-def get_user_habit(db: Session, user_id: int, habit_id: int) -> Habit:
-    habit = (
-        db.query(Habit).filter(Habit.id == habit_id, Habit.user_id == user_id).first()
+async def get_user_habit(db, user_id: int, habit_id: int):
+    habit = await fetch_one(
+        db,
+        "SELECT * FROM habits WHERE id = ? AND user_id = ?",
+        (habit_id, user_id),
     )
     if habit is None:
         raise HTTPException(status_code=404, detail="Habit not found")
     return habit
 
 
-def assert_habit_trackable(habit: Habit) -> None:
+def assert_habit_trackable(habit) -> None:
     if habit.is_archived or habit.is_completed or not habit.is_active:
         raise HTTPException(
             status_code=400, detail="Habit is not available for tracking"
         )
 
 
-def assert_habit_scheduled_on_date(
-    db: Session,
-    habit: Habit,
-    on_date: date,
-) -> HabitSchedule:
+async def assert_habit_scheduled_on_date(db, habit, on_date: date):
     if on_date < habit.start_date or (
         habit.end_date is not None and on_date > habit.end_date
     ):
         raise HTTPException(
             status_code=400, detail="Habit is not scheduled for this date"
         )
-
-    schedule = (
-        db.query(HabitSchedule)
-        .filter(
-            HabitSchedule.habit_id == habit.id,
-            HabitSchedule.day_of_week == on_date.weekday(),
-            HabitSchedule.is_active == True,
-        )
-        .first()
+    schedule = await fetch_one(
+        db,
+        """
+        SELECT * FROM habit_schedules
+        WHERE habit_id = ? AND day_of_week = ? AND is_active = 1
+        """,
+        (habit.id, on_date.weekday()),
     )
     if schedule is None:
         raise HTTPException(
@@ -69,127 +59,103 @@ def assert_habit_scheduled_on_date(
     return schedule
 
 
-def find_event_on_day(
-    db: Session,
-    user_id: int,
-    habit_id: int,
-    event_type: str,
-    on_date: date,
-) -> HabitEvent | None:
+async def find_event_on_day(db, user_id: int, habit_id: int, event_type: str, on_date: date):
     day_start, day_end = utc_day_window(on_date)
-    return (
-        db.query(HabitEvent)
-        .filter(
-            HabitEvent.user_id == user_id,
-            HabitEvent.habit_id == habit_id,
-            HabitEvent.event_type == event_type,
-            HabitEvent.event_date >= day_start,
-            HabitEvent.event_date < day_end,
-        )
-        .first()
+    return await fetch_one(
+        db,
+        """
+        SELECT * FROM habit_events
+        WHERE user_id = ?
+          AND habit_id = ?
+          AND event_type = ?
+          AND event_date >= ?
+          AND event_date < ?
+        """,
+        (user_id, habit_id, event_type, day_start, day_end),
     )
 
 
-def find_completion_on_day(
-    db: Session,
-    user_id: int,
-    habit_id: int,
-    on_date: date,
-) -> HabitCompletion | None:
-    return (
-        db.query(HabitCompletion)
-        .filter(
-            HabitCompletion.user_id == user_id,
-            HabitCompletion.habit_id == habit_id,
-            HabitCompletion.completion_date == on_date,
-        )
-        .first()
+async def find_completion_on_day(db, user_id: int, habit_id: int, on_date: date):
+    return await fetch_one(
+        db,
+        """
+        SELECT * FROM habit_completions
+        WHERE user_id = ? AND habit_id = ? AND completion_date = ?
+        """,
+        (user_id, habit_id, on_date),
     )
 
 
-def assert_no_completion_or_skip_on_day(
-    db: Session,
-    user: User,
-    habit: Habit,
-    on_date: date,
-) -> None:
-    if find_completion_on_day(db, user.id, habit.id, on_date) is not None:
+async def assert_no_completion_or_skip_on_day(db, user, habit, on_date: date) -> None:
+    if await find_completion_on_day(db, user.id, habit.id, on_date) is not None:
         raise HTTPException(status_code=400, detail="Habit already completed")
-    if find_event_on_day(db, user.id, habit.id, "skipped", on_date) is not None:
+    if await find_event_on_day(db, user.id, habit.id, "skipped", on_date) is not None:
         raise HTTPException(status_code=400, detail="Habit already skipped")
 
 
-def first_day_of_week(db: Session, user_id: int) -> int:
-    settings = db.query(UserSetting).filter(UserSetting.user_id == user_id).first()
+async def first_day_of_week(db, user_id: int) -> int:
+    settings = await fetch_one(
+        db, "SELECT first_day_of_week FROM user_settings WHERE user_id = ?", (user_id,)
+    )
     if settings is None:
         return 0
-    return settings.first_day_of_week
+    return int(settings.first_day_of_week)
 
 
-def active_habits(db: Session, user_id: int) -> list[Habit]:
-    return (
-        db.query(Habit)
-        .filter(
-            Habit.user_id == user_id,
-            Habit.is_active == True,
-            Habit.is_archived == False,
-            Habit.is_completed == False,
-        )
-        .all()
+async def active_habits(db, user_id: int):
+    return await fetch_all(
+        db,
+        """
+        SELECT * FROM habits
+        WHERE user_id = ? AND is_active = 1 AND is_archived = 0 AND is_completed = 0
+        """,
+        (user_id,),
     )
 
 
-def batch_schedules(
-    db: Session, habit_ids: list[int]
-) -> dict[int, list[HabitSchedule]]:
+async def batch_schedules(db, habit_ids: list[int]) -> dict[int, list]:
     if not habit_ids:
         return {}
-    rows = db.query(HabitSchedule).filter(HabitSchedule.habit_id.in_(habit_ids)).all()
-    result: dict[int, list[HabitSchedule]] = {}
+    rows = await fetch_all(
+        db,
+        f"SELECT * FROM habit_schedules WHERE habit_id IN ({placeholders(len(habit_ids))})",
+        tuple(habit_ids),
+    )
+    result: dict[int, list] = {}
     for row in rows:
         result.setdefault(row.habit_id, []).append(row)
     return result
 
 
-def batch_completions(
-    db: Session,
-    user_id: int,
-    habit_ids: list[int],
-    from_date: date,
-    to_date: date,
-) -> dict[tuple[int, date], HabitCompletion]:
+async def batch_completions(db, user_id: int, habit_ids: list[int], from_date: date, to_date: date):
     if not habit_ids:
         return {}
-    rows = (
-        db.query(HabitCompletion)
-        .filter(
-            HabitCompletion.user_id == user_id,
-            HabitCompletion.habit_id.in_(habit_ids),
-            HabitCompletion.completion_date >= from_date,
-            HabitCompletion.completion_date <= to_date,
-        )
-        .all()
+    rows = await fetch_all(
+        db,
+        f"""
+        SELECT * FROM habit_completions
+        WHERE user_id = ?
+          AND habit_id IN ({placeholders(len(habit_ids))})
+          AND completion_date >= ?
+          AND completion_date <= ?
+        """,
+        (user_id, *habit_ids, from_date, to_date),
     )
     return {(row.habit_id, row.completion_date): row for row in rows}
 
 
-def batch_event_dates(
-    db: Session,
-    user: User,
-    habit_ids: list[int],
-    from_date: date,
-    to_date: date,
-) -> tuple[set[tuple[int, date]], set[tuple[int, date]]]:
+async def batch_event_dates(db, user, habit_ids: list[int], from_date: date, to_date: date):
     if not habit_ids:
         return set(), set()
-    rows = (
-        db.query(HabitEvent)
-        .filter(
-            HabitEvent.user_id == user.id,
-            HabitEvent.habit_id.in_(habit_ids),
-            HabitEvent.event_type.in_(["skipped", "missed"]),
-        )
-        .all()
+    rows = await fetch_all(
+        db,
+        f"""
+        SELECT * FROM habit_events
+        WHERE user_id = ?
+          AND habit_id IN ({placeholders(len(habit_ids))})
+          AND event_type IN ('skipped', 'missed')
+        """,
+        (user.id, *habit_ids),
     )
     tz = user_timezone(user)
     skipped: set[tuple[int, date]] = set()
@@ -209,44 +175,36 @@ def batch_event_dates(
     return skipped, missed
 
 
-def schedule_weekdays(
-    schedules_by_habit: dict[int, list[HabitSchedule]], habit_id: int
-) -> set[int]:
+def schedule_weekdays(schedules_by_habit: dict[int, list], habit_id: int) -> set[int]:
     rows = schedules_by_habit.get(habit_id, [])
     return {row.day_of_week for row in rows if row.is_active}
 
 
-def is_scheduled_on_date(
-    habit: Habit,
-    schedule_weekdays: set[int],
-    d: date,
-) -> bool:
-    if d < habit.start_date:
+def is_scheduled_on_date(habit, weekdays: set[int], day: date) -> bool:
+    if day < habit.start_date:
         return False
-    if habit.end_date is not None and d > habit.end_date:
+    if habit.end_date is not None and day > habit.end_date:
         return False
-    return d.weekday() in schedule_weekdays
+    return day.weekday() in weekdays
 
 
 def day_status_for_habit(
-    habit: Habit,
-    d: date,
+    habit,
+    day: date,
     *,
     today: date,
-    completions: dict[tuple[int, date], HabitCompletion],
-    skipped: set[tuple[int, date]],
-    missed: set[tuple[int, date]],
+    completions: dict,
+    skipped: set,
+    missed: set,
     schedule_weekdays: set[int],
 ) -> InternalDayStatus:
-    if not is_scheduled_on_date(habit, schedule_weekdays, d):
+    if not is_scheduled_on_date(habit, schedule_weekdays, day):
         return InternalDayStatus.NOT_SCHEDULED
-    completion_dates = {
-        day for (hid, day) in completions if hid == habit.id and day == d
-    }
-    skipped_dates = {day for (hid, day) in skipped if hid == habit.id and day == d}
-    missed_dates = {day for (hid, day) in missed if hid == habit.id and day == d}
+    completion_dates = {item for (hid, item) in completions if hid == habit.id and item == day}
+    skipped_dates = {item for (hid, item) in skipped if hid == habit.id and item == day}
+    missed_dates = {item for (hid, item) in missed if hid == habit.id and item == day}
     return day_status_for_date(
-        d,
+        day,
         is_scheduled=True,
         user_today_value=today,
         completion_dates=completion_dates,
@@ -256,35 +214,31 @@ def day_status_for_habit(
 
 
 def build_status_map_for_habit(
-    habit: Habit,
-    schedule_weekdays: set[int],
+    habit,
+    weekdays: set[int],
     from_date: date,
     to_date: date,
     today: date,
-    completions: dict[tuple[int, date], HabitCompletion],
-    skipped: set[tuple[int, date]],
-    missed: set[tuple[int, date]],
+    completions: dict,
+    skipped: set,
+    missed: set,
 ) -> dict[date, InternalDayStatus]:
-    scheduled = scheduled_dates(habit, schedule_weekdays, from_date, to_date)
+    scheduled = scheduled_dates(habit, weekdays, from_date, to_date)
     return {
-        d: day_status_for_habit(
+        day: day_status_for_habit(
             habit,
-            d,
+            day,
             today=today,
             completions=completions,
             skipped=skipped,
             missed=missed,
-            schedule_weekdays=schedule_weekdays,
+            schedule_weekdays=weekdays,
         )
-        for d in scheduled
+        for day in scheduled
     }
 
 
-def validate_date_range(
-    validation_service: ValidationService,
-    from_date: date,
-    to_date: date,
-) -> None:
+def validate_date_range(validation_service: ValidationService, from_date: date, to_date: date) -> None:
     validation_service.validate_schedule_date(from_date)
     validation_service.validate_schedule_date(to_date)
     if from_date > to_date:

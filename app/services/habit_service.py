@@ -1,133 +1,145 @@
 from datetime import datetime, timezone
 
 from fastapi import Depends
-from sqlalchemy.orm import Session
 
-from app.models.habits import Habit
+from app.d1 import execute, fetch_all
 from app.schemas.habits import HabitCreate, HabitUpdate
 from app.services.user_service import UserService, get_user_service
 from app.services.validation_service import ValidationService, get_validation_service
 from database import get_db
 
 
-class HabitService:
-    def __init__(
-        self,
-        db: Session,
-        user_service: UserService,
-        validation_service: ValidationService,
-    ):
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
 
+
+class HabitService:
+    def __init__(self, db, user_service: UserService, validation_service: ValidationService):
         self.db = db
         self.user_service = user_service
         self.validation_service = validation_service
 
-    def create_habit(self, habit_data: HabitCreate, token):
-        user = self.user_service.get_user_from_token(token)
-        now = datetime.now(timezone.utc)
-        habit = Habit(
-            user_id=user.id,
-            title=habit_data.title,
-            description=habit_data.description,
-            start_date=habit_data.start_date,
-            end_date=habit_data.end_date,
-            frequency_type=habit_data.frequency_type,
-            frequency_value=habit_data.frequency_value,
-            target_value=habit_data.target_value,
-            target_unit=habit_data.target_unit,
-            is_active=True,
-            is_public=False,
-            is_archived=False,
-            is_completed=False,
-            created_at=now,
-            created_by=user.id,
-            updated_at=now,
-            updated_by=user.id,
+    async def create_habit(self, habit_data: HabitCreate, token):
+        user = await self.user_service.get_user_from_token(token)
+        now = _now()
+        await execute(
+            self.db,
+            """
+            INSERT INTO habits (
+                user_id, title, description, start_date, end_date,
+                frequency_type, frequency_value, target_value, target_unit,
+                is_active, is_public, is_archived, is_completed,
+                created_at, created_by, updated_at, updated_by
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 0, 0, ?, ?, ?, ?)
+            """,
+            (
+                user.id,
+                habit_data.title,
+                habit_data.description,
+                habit_data.start_date,
+                habit_data.end_date,
+                habit_data.frequency_type,
+                habit_data.frequency_value,
+                habit_data.target_value,
+                habit_data.target_unit,
+                now,
+                user.id,
+                now,
+                user.id,
+            ),
         )
-        self.db.add(habit)
-        self.db.commit()
         return {"status": "success", "message": "Habit created successfully"}
 
-    def get_habit_by_id(self, id, token):
-        self.user_service.get_user_from_token(token)
-        habit = self.validation_service.check_if_user_habit_exists(id, token)
-        return habit
+    async def get_habit_by_id(self, habit_id, token):
+        await self.user_service.get_user_from_token(token)
+        return await self.validation_service.check_if_user_habit_exists(habit_id, token)
 
-    def get_all_habits(self, token):
-        user = self.user_service.get_user_from_token(token)
-        return self.db.query(Habit).filter(Habit.user_id == user.id).all()
+    async def get_all_habits(self, token):
+        user = await self.user_service.get_user_from_token(token)
+        return await fetch_all(
+            self.db, "SELECT * FROM habits WHERE user_id = ?", (user.id,)
+        )
 
-    def update_habit(self, habit_data: HabitUpdate, token):
-        user = self.user_service.get_user_from_token(token)
-        habit = self.validation_service.check_if_user_habit_exists(habit_data.id, token)
-
-        habit.title = habit_data.title
-        habit.description = habit_data.description
-        habit.start_date = habit_data.start_date
-        habit.end_date = habit_data.end_date
-        habit.frequency_type = habit_data.frequency_type
-        habit.frequency_value = habit_data.frequency_value
-        habit.target_value = habit_data.target_value
-        habit.target_unit = habit_data.target_unit
-        habit.is_active = habit_data.is_active
-        habit.is_public = habit_data.is_public
-        habit.is_archived = habit_data.is_archived
-        habit.updated_at = datetime.now(timezone.utc)
-        habit.updated_by = user.id
-
-        self.db.commit()
+    async def update_habit(self, habit_data: HabitUpdate, token):
+        user = await self.user_service.get_user_from_token(token)
+        habit = await self.validation_service.check_if_user_habit_exists(
+            habit_data.id, token
+        )
+        await execute(
+            self.db,
+            """
+            UPDATE habits
+            SET title = ?, description = ?, start_date = ?, end_date = ?,
+                frequency_type = ?, frequency_value = ?, target_value = ?,
+                target_unit = ?, is_active = ?, is_public = ?, is_archived = ?,
+                updated_at = ?, updated_by = ?
+            WHERE id = ?
+            """,
+            (
+                habit_data.title,
+                habit_data.description,
+                habit_data.start_date,
+                habit_data.end_date,
+                habit_data.frequency_type,
+                habit_data.frequency_value,
+                habit_data.target_value,
+                habit_data.target_unit,
+                1 if habit_data.is_active else 0,
+                1 if habit_data.is_public else 0,
+                1 if habit_data.is_archived else 0,
+                _now(),
+                user.id,
+                habit.id,
+            ),
+        )
         return {"status": "success", "message": "Habit updated successfully"}
 
-    def archive_habit(self, id, token):
-        user = self.user_service.get_user_from_token(token)
-        habit = self.validation_service.check_if_user_habit_exists(id, token)
-        habit.is_archived = 1
-        habit.updated_at = datetime.now(timezone.utc)
-        habit.updated_by = user.id
-        self.db.commit()
+    async def archive_habit(self, habit_id, token):
+        user = await self.user_service.get_user_from_token(token)
+        habit = await self.validation_service.check_if_user_habit_exists(habit_id, token)
+        await execute(
+            self.db,
+            "UPDATE habits SET is_archived = 1, updated_at = ?, updated_by = ? WHERE id = ?",
+            (_now(), user.id, habit.id),
+        )
         return {"status": "success", "message": "Habit archived successfully"}
 
-    def restore_habit(self, id, token):
-        user = self.user_service.get_user_from_token(token)
-        habit = self.validation_service.check_if_user_habit_exists(id, token)
-
-        habit.is_archived = 0
-        habit.updated_at = datetime.now(timezone.utc)
-        habit.updated_by = user.id
-        self.db.commit()
+    async def restore_habit(self, habit_id, token):
+        user = await self.user_service.get_user_from_token(token)
+        habit = await self.validation_service.check_if_user_habit_exists(habit_id, token)
+        await execute(
+            self.db,
+            "UPDATE habits SET is_archived = 0, updated_at = ?, updated_by = ? WHERE id = ?",
+            (_now(), user.id, habit.id),
+        )
         return {"status": "success", "message": "Habit restored successfully"}
 
-    def delete_habit(self, id, token):
-        self.user_service.get_user_from_token(token)
-        habit = self.validation_service.check_if_user_habit_exists(id, token)
-
-        self.db.delete(habit)
-        self.db.commit()
+    async def delete_habit(self, habit_id, token):
+        await self.user_service.get_user_from_token(token)
+        habit = await self.validation_service.check_if_user_habit_exists(habit_id, token)
+        await execute(self.db, "DELETE FROM habits WHERE id = ?", (habit.id,))
         return {"status": "success", "message": "Habit deleted successfully"}
 
-    def get_archived_habits(self, token):
-        user = self.user_service.get_user_from_token(token)
-        habits = (
-            self.db.query(Habit)
-            .filter(Habit.user_id == user.id, Habit.is_archived == 1)
-            .all()
+    async def get_archived_habits(self, token):
+        user = await self.user_service.get_user_from_token(token)
+        return await fetch_all(
+            self.db,
+            "SELECT * FROM habits WHERE user_id = ? AND is_archived = 1",
+            (user.id,),
         )
-        return habits
 
-    def get_completed_habits(self, token):
-        user = self.user_service.get_user_from_token(token)
-        habits = (
-            self.db.query(Habit)
-            .filter(Habit.user_id == user.id, Habit.is_completed == 1)
-            .all()
+    async def get_completed_habits(self, token):
+        user = await self.user_service.get_user_from_token(token)
+        return await fetch_all(
+            self.db,
+            "SELECT * FROM habits WHERE user_id = ? AND is_completed = 1",
+            (user.id,),
         )
-        return habits
 
 
-def get_habit_service(
-    db: Session = Depends(get_db),
+async def get_habit_service(
+    db=Depends(get_db),
     user_service: UserService = Depends(get_user_service),
     validation_service: ValidationService = Depends(get_validation_service),
 ) -> HabitService:
-
     return HabitService(db, user_service, validation_service)

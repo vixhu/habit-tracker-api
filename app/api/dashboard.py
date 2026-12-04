@@ -18,66 +18,66 @@ router = APIRouter(prefix="/dashboard", tags=["Dashboard API"])
 
 
 @router.get("/today", response_model=TodaysDashboardResponse)
-def get_todays_dashboard(
+async def get_todays_dashboard(
     date: date | None = None,
     token: str = Depends(oauth2_scheme),
     dashboard_service: DashboardService = Depends(get_dashboard_service),
 ):
-    return dashboard_service.get_todays_dashboard(token, date)
+    return await dashboard_service.get_todays_dashboard(token, date)
 
 
 @router.get("/daily-streaks", response_model=DailyHabitsStreakResponse)
-def get_daily_habits_streak(
+async def get_daily_habits_streak(
     date: date | None = None,
     token: str = Depends(oauth2_scheme),
     dashboard_service: DashboardService = Depends(get_dashboard_service),
 ):
-    return dashboard_service.get_daily_habits_streak(token, date)
+    return await dashboard_service.get_daily_habits_streak(token, date)
 
 
 @router.get("/today/completions-summary", response_model=TodaysCompletionsSummary)
-def get_todays_completions_summary(
+async def get_todays_completions_summary(
     date: date | None = None,
     token: str = Depends(oauth2_scheme),
     dashboard_service: DashboardService = Depends(get_dashboard_service),
 ):
-    return dashboard_service.get_todays_completions_summary(token, date)
+    return await dashboard_service.get_todays_completions_summary(token, date)
 
 
 @router.get("/weekly", response_model=WeeklyDashboardResponse)
-def get_weekly_dashboard(
+async def get_weekly_dashboard(
     week_start: date | None = None,
     token: str = Depends(oauth2_scheme),
     dashboard_service: DashboardService = Depends(get_dashboard_service),
 ):
-    return dashboard_service.get_weekly_dashboard(token, week_start)
+    return await dashboard_service.get_weekly_dashboard(token, week_start)
 
 
 @router.get("/upcoming", response_model=UpcomingHabitsResponse)
-def get_upcoming_habits(
+async def get_upcoming_habits(
     days: int = 7,
     include_today_pending: bool = True,
     token: str = Depends(oauth2_scheme),
     dashboard_service: DashboardService = Depends(get_dashboard_service),
 ):
-    return dashboard_service.get_upcoming_habits(
+    return await dashboard_service.get_upcoming_habits(
         token, days=days, include_today_pending=include_today_pending
     )
 
 
 @router.get("/at-risk", response_model=AtRiskHabitsResponse)
-def get_at_risk_habits(
+async def get_at_risk_habits(
     date: date | None = None,
     token: str = Depends(oauth2_scheme),
     dashboard_service: DashboardService = Depends(get_dashboard_service),
 ):
-    return dashboard_service.get_at_risk_habits(token, date)
+    return await dashboard_service.get_at_risk_habits(token, date)
 
 
 @router.get("/recent-activity", response_model=RecentActivityResponse)
-def get_recent_activity(
+async def get_recent_activity(
     limit: int = 10,
     token: str = Depends(oauth2_scheme),
     dashboard_service: DashboardService = Depends(get_dashboard_service),
 ):
-    return dashboard_service.get_recent_activity(token, limit)
+    return await dashboard_service.get_recent_activity(token, limit)

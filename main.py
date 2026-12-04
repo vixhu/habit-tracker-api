@@ -1,48 +1,20 @@
 import logging
-from contextlib import asynccontextmanager
+from importlib import import_module
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from slowapi import _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
-from slowapi.middleware import SlowAPIMiddleware
-from sqlalchemy.exc import SQLAlchemyError
 
-from app.api.auth import router as auth_router
-from app.api.dashboard import router as dashboard_router
-from app.api.habit_completion import router as habit_completion_router
-from app.api.habit_schedule import router as habit_schedule_router
-from app.api.habit_tracking import router as habit_tracking_router
-from app.api.habits import router as habits_router
-from app.api.insights import router as insights_router
-from app.api.public import router as public_router
-from app.api.streaks import router as streaks_router
-from app.api.user_settings import router as user_settings_router
-from app.api.users import router as users_router
-from app.db_bootstrap import ensure_tables
-from app.health import health_payload
-from app.middleware.config_guard import ConfigGuardMiddleware
-from app.middleware.request_id import RequestIdMiddleware
-from app.rate_limit import limiter
+from app.d1 import fetch_one
 from config import settings
+from database import get_db
 
 logger = logging.getLogger(__name__)
 
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    if settings.should_bootstrap_tables:
-        ensure_tables()
-    yield
-
-
-app = FastAPI(title="Habit Tracker API", lifespan=lifespan)
-app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-app.add_middleware(ConfigGuardMiddleware)
-app.add_middleware(SlowAPIMiddleware)
-app.add_middleware(RequestIdMiddleware)
+app = FastAPI(
+    title="Habit Tracker API",
+    version="1.0.0",
+    description="Habit Tracker API powered by Cloudflare D1",
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -52,26 +24,74 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(auth_router)
-app.include_router(habits_router)
-app.include_router(habit_completion_router)
-app.include_router(habit_schedule_router)
-app.include_router(habit_tracking_router)
-app.include_router(dashboard_router)
-app.include_router(streaks_router)
-app.include_router(user_settings_router)
-app.include_router(users_router)
-app.include_router(insights_router)
-app.include_router(public_router)
+
+# Application routers
+
+router_modules = [
+    "app.api.auth",
+    "app.api.habits",
+    "app.api.habit_completion",
+    "app.api.habit_schedule",
+    "app.api.habit_tracking",
+    "app.api.dashboard",
+    "app.api.streaks",
+    "app.api.user_settings",
+    "app.api.users",
+    "app.api.insights",
+    "app.api.public",
+]
+
+loaded_routers = []
+failed_routers = {}
 
 
-@app.exception_handler(SQLAlchemyError)
-async def database_error(request: Request, exc: SQLAlchemyError):
-    request_id = getattr(request.state, "request_id", None)
-    logger.exception("Database error request_id=%s", request_id)
-    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+for module_name in router_modules:
+    try:
+        module = import_module(module_name)
+        app.include_router(module.router)
+
+        loaded_routers.append(module_name)
+        logger.info("Loaded router: %s", module_name)
+
+    except Exception as exc:
+        failed_routers[module_name] = str(exc)
+        logger.exception(
+            "Failed to load router: %s", module_name
+        )
 
 
-@app.get("/health")
-def health_check():
-    return health_payload()
+@app.get("/", tags=["System"])
+async def root():
+    return {
+        "message": "Habit Tracker API is running"
+    }
+
+
+@app.get("/health", tags=["System"])
+async def health_check():
+    return {
+        "status": "healthy",
+        "runtime": "Cloudflare Python Workers",
+        "database": "Cloudflare D1",
+    }
+
+
+@app.get("/health/database", tags=["System"])
+async def database_health(db=Depends(get_db)):
+    result = await fetch_one(db, "SELECT 1 AS connected")
+    connected = result is not None and int(result["connected"]) == 1
+    return {
+        "database": "Cloudflare D1",
+        "connected": connected,
+    }
+
+
+@app.get("/health/routers", tags=["System"])
+async def router_health():
+    return {
+        "total": len(router_modules),
+        "loaded": len(loaded_routers),
+        "failed": len(failed_routers),
+        "loaded_routers": loaded_routers,
+        "failed_routers": failed_routers,
+    }

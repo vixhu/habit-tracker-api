@@ -1,14 +1,8 @@
 from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException
-from sqlalchemy.orm import Session
 
-from app.models.habit_completions import HabitCompletion
-from app.models.habit_events import HabitEvent
-from app.models.habit_schedules import HabitSchedule
-from app.models.habits import Habit
-from app.models.user_settings import UserSetting
-from app.models.users import User
+from app.d1 import execute, fetch_all, fetch_one, placeholders
 from app.schemas.users import (
     PublicHabitSummary,
     PublicProfileResponse,
@@ -26,66 +20,78 @@ from app.services.validation_service import ValidationService, get_validation_se
 from database import get_db
 
 
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
 class UserService:
     def __init__(
         self,
-        db: Session,
+        db,
         validation_service: ValidationService,
         password_service: PasswordService,
         token_service: TokenService,
     ):
-
         self.db = db
         self.validation_service = validation_service
         self.password_service = password_service
         self.token_service = token_service
 
-    def update_profile(self, user_update: UserUpdate, token):
-        user = self.get_user_from_token(token)
+    async def update_profile(self, user_update: UserUpdate, token):
+        user = await self.get_user_from_token(token)
         if user.id != user_update.id:
             raise HTTPException(
                 status_code=403, detail="You are not authorized to update this user"
             )
-
         if user.username != user_update.username:
-            self.validation_service.check_if_username_exists(user_update.username)
-
-        user.username = user_update.username
-        user.first_name = user_update.first_name
-        user.last_name = user_update.last_name
-        user.updated_at = datetime.now(timezone.utc)
-        user.updated_by = user.id
-        self.db.commit()
+            await self.validation_service.check_if_username_exists(user_update.username)
+        now = _now()
+        await execute(
+            self.db,
+            """
+            UPDATE users
+            SET username = ?, first_name = ?, last_name = ?, updated_at = ?, updated_by = ?
+            WHERE id = ?
+            """,
+            (
+                user_update.username,
+                user_update.first_name,
+                user_update.last_name,
+                now,
+                user.id,
+                user.id,
+            ),
+        )
         return {"status": "success", "message": "Profile updated successfully"}
 
-    def get_public_profile(self, username: str):
-        user = self.db.query(User).filter(User.username == username).first()
+    async def get_public_profile(self, username: str):
+        user = await fetch_one(
+            self.db, "SELECT * FROM users WHERE username = ?", (username,)
+        )
         if user is None:
             raise HTTPException(status_code=404, detail="User not found")
-
-        habits = (
-            self.db.query(Habit)
-            .filter(
-                Habit.user_id == user.id,
-                Habit.is_active == True,
-                Habit.is_public == True,
-                Habit.is_archived == False,
-            )
-            .all()
+        habits = await fetch_all(
+            self.db,
+            """
+            SELECT * FROM habits
+            WHERE user_id = ? AND is_active = 1 AND is_public = 1 AND is_archived = 0
+            """,
+            (user.id,),
         )
-
         return PublicProfileResponse(
             user=UserPublic.model_validate(user),
-            habits=[PublicHabitSummary.model_validate(h) for h in habits],
+            habits=[PublicHabitSummary.model_validate(habit) for habit in habits],
         )
 
-    def get_me(self, token: str) -> UserPrivate:
-        user = self.get_user_from_token(token)
+    async def get_me(self, token: str) -> UserPrivate:
+        user = await self.get_user_from_token(token)
         return UserPrivate.model_validate(user)
 
-    def get_profile(self, username: str, token: str):
-        user = self.get_user_from_token(token)
-        profile = self.db.query(User).filter(User.username == username).first()
+    async def get_profile(self, username: str, token: str):
+        user = await self.get_user_from_token(token)
+        profile = await fetch_one(
+            self.db, "SELECT * FROM users WHERE username = ?", (username,)
+        )
         if profile is None:
             raise HTTPException(status_code=404, detail="User not found")
         if profile.id != user.id:
@@ -94,14 +100,14 @@ class UserService:
             )
         return UserPrivate.model_validate(profile)
 
-    def get_user_from_token(self, token):
+    async def get_user_from_token(self, token):
         user_id = self.token_service.verify_access_token(normalize_bearer_token(token))
         if user_id is None:
             raise HTTPException(status_code=404, detail="User not found")
-        return self.get_user_by_id(int(user_id))
+        return await self.get_user_by_id(int(user_id))
 
-    def assert_path_username(self, username: str, token) -> User:
-        user = self.get_user_from_token(token)
+    async def assert_path_username(self, username: str, token):
+        user = await self.get_user_from_token(token)
         if user.username != username:
             raise HTTPException(
                 status_code=403,
@@ -109,104 +115,117 @@ class UserService:
             )
         return user
 
-    def update_email(self, email: str, token):
-        user = self.get_user_from_token(token)
+    async def update_email(self, email: str, token):
+        user = await self.get_user_from_token(token)
         if user.email == email:
             return {
                 "status": "success",
                 "message": "Email is already the same",
                 "requires_verification": False,
             }
-        self.validation_service.check_if_email_exists(email)
-        user.email = email
-        user.is_email_verified = False
-        user.updated_at = datetime.now(timezone.utc)
-        user.updated_by = user.id
-        self.db.commit()
+        await self.validation_service.check_if_email_exists(email)
+        now = _now()
+        await execute(
+            self.db,
+            """
+            UPDATE users
+            SET email = ?, is_email_verified = 0, updated_at = ?, updated_by = ?
+            WHERE id = ?
+            """,
+            (email, now, user.id, user.id),
+        )
         return {
             "status": "success",
-            "message": (
-                "Email updated. Verify your new address using the OTP we sent."
-            ),
+            "message": "Email updated. Verify your new address using the OTP we sent.",
             "requires_verification": True,
         }
 
-    def export_user_data(self, token: str) -> dict:
-        user = self.get_user_from_token(token)
-        settings_row = (
-            self.db.query(UserSetting).filter(UserSetting.user_id == user.id).first()
+    async def export_user_data(self, token: str) -> dict:
+        user = await self.get_user_from_token(token)
+        settings_row = await fetch_one(
+            self.db, "SELECT * FROM user_settings WHERE user_id = ?", (user.id,)
         )
-        habits = self.db.query(Habit).filter(Habit.user_id == user.id).all()
-        habit_ids = [h.id for h in habits]
-        schedules = (
-            self.db.query(HabitSchedule)
-            .filter(HabitSchedule.habit_id.in_(habit_ids))
-            .all()
-            if habit_ids
-            else []
+        habits = await fetch_all(
+            self.db, "SELECT * FROM habits WHERE user_id = ?", (user.id,)
         )
-        completions = (
-            self.db.query(HabitCompletion)
-            .filter(HabitCompletion.user_id == user.id)
-            .all()
+        habit_ids = [habit.id for habit in habits]
+        if habit_ids:
+            schedules = await fetch_all(
+                self.db,
+                f"SELECT * FROM habit_schedules WHERE habit_id IN ({placeholders(len(habit_ids))})",
+                tuple(habit_ids),
+            )
+        else:
+            schedules = []
+        completions = await fetch_all(
+            self.db, "SELECT * FROM habit_completions WHERE user_id = ?", (user.id,)
         )
-        events = self.db.query(HabitEvent).filter(HabitEvent.user_id == user.id).all()
+        events = await fetch_all(
+            self.db, "SELECT * FROM habit_events WHERE user_id = ?", (user.id,)
+        )
         return {
-            "exported_at": datetime.now(timezone.utc).isoformat(),
+            "exported_at": _now().isoformat(),
             "user": UserPrivate.model_validate(user).model_dump(mode="json"),
-            "settings": self._row_dict(settings_row) if settings_row else None,
-            "habits": [self._row_dict(h) for h in habits],
-            "habit_schedules": [self._row_dict(s) for s in schedules],
-            "habit_completions": [self._row_dict(c) for c in completions],
-            "habit_events": [self._row_dict(e) for e in events],
+            "settings": settings_row.to_dict() if settings_row else None,
+            "habits": [habit.to_dict() for habit in habits],
+            "habit_schedules": [schedule.to_dict() for schedule in schedules],
+            "habit_completions": [completion.to_dict() for completion in completions],
+            "habit_events": [event.to_dict() for event in events],
         }
 
-    @staticmethod
-    def _row_dict(row) -> dict:
-        return {
-            key: value for key, value in row.__dict__.items() if not key.startswith("_")
-        }
-
-    def update_avatar(self, avatar_url, token):
-        user = self.get_user_from_token(token)
-        user.avatar_url = avatar_url
-        user.updated_at = datetime.now(timezone.utc)
-        user.updated_by = user.id
-        self.db.commit()
+    async def update_avatar(self, avatar_url, token):
+        user = await self.get_user_from_token(token)
+        now = _now()
+        await execute(
+            self.db,
+            """
+            UPDATE users SET avatar_url = ?, updated_at = ?, updated_by = ? WHERE id = ?
+            """,
+            (avatar_url, now, user.id, user.id),
+        )
         return {"status": "success", "message": "Avatar updated successfully"}
 
-    def update_timezone(self, tz: str, token):
-        user = self.get_user_from_token(token)
-        user.timezone = tz
-        user.updated_at = datetime.now(timezone.utc)
-        user.updated_by = user.id
-        self.db.commit()
+    async def update_timezone(self, tz: str, token):
+        user = await self.get_user_from_token(token)
+        now = _now()
+        await execute(
+            self.db,
+            """
+            UPDATE users SET timezone = ?, updated_at = ?, updated_by = ? WHERE id = ?
+            """,
+            (tz, now, user.id, user.id),
+        )
         return {"status": "success", "message": "Timezone updated successfully"}
 
-    def delete_account(self, user_id, token):
-        user = self.get_user_from_token(token)
-        if user.id == user_id:
-            user.is_active = False
-            user.deleted_at = datetime.now(timezone.utc)
-            user.deleted_by = user_id
-            self.db.commit()
-            return {"status": "success", "message": "Account deleted successfully"}
-        else:
+    async def delete_account(self, user_id, token):
+        user = await self.get_user_from_token(token)
+        if user.id != user_id:
             raise HTTPException(
                 status_code=403, detail="You are not authorized to delete this account"
             )
+        now = _now()
+        await execute(
+            self.db,
+            """
+            UPDATE users
+            SET is_active = 0, deleted_at = ?, deleted_by = ?
+            WHERE id = ?
+            """,
+            (now, user_id, user.id),
+        )
+        return {"status": "success", "message": "Account deleted successfully"}
 
-    def get_user_by_id(self, user_id: int):
-        user = self.db.query(User).filter(User.id == user_id).first()
+    async def get_user_by_id(self, user_id: int):
+        user = await fetch_one(self.db, "SELECT * FROM users WHERE id = ?", (user_id,))
         if user is None:
             raise HTTPException(status_code=404, detail="User not found")
         return user
 
 
-def get_user_service(
-    db: Session = Depends(get_db),
-    validation_service=Depends(get_validation_service),
-    password_service=Depends(get_password_service),
-    token_service=Depends(get_token_service),
+async def get_user_service(
+    db=Depends(get_db),
+    validation_service: ValidationService = Depends(get_validation_service),
+    password_service: PasswordService = Depends(get_password_service),
+    token_service: TokenService = Depends(get_token_service),
 ) -> UserService:
     return UserService(db, validation_service, password_service, token_service)

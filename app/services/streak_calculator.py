@@ -4,7 +4,6 @@ from datetime import date, datetime, timedelta, timezone
 from enum import Enum
 from zoneinfo import ZoneInfo
 
-from app.models.habits import Habit
 from app.schemas.streak import StreakHistoryPoint
 
 
@@ -16,11 +15,14 @@ class InternalDayStatus(str, Enum):
     PENDING = "pending"
 
 
-def user_timezone(user) -> ZoneInfo:
+def user_timezone(user):
+    name = getattr(user, "timezone", None) or "UTC"
+    if str(name).upper() == "UTC":
+        return timezone.utc
     try:
-        return ZoneInfo(user.timezone)
+        return ZoneInfo(name)
     except Exception:
-        return ZoneInfo("UTC")
+        return timezone.utc
 
 
 def user_today(user) -> date:
@@ -28,7 +30,7 @@ def user_today(user) -> date:
 
 
 def scheduled_dates(
-    habit: Habit,
+    habit,
     schedule_weekdays: set[int],
     from_date: date,
     to_date: date,

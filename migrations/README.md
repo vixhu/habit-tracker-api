@@ -1,23 +1,9 @@
 # Database migrations
 
-## Local (SQLite / Postgres)
-
-1. Install dependencies (`alembic` is in `requirements.txt`).
-2. Set `DATABASE_URL` in `.env`.
-3. Create a revision from ORM models:
-   ```bash
-   alembic revision --autogenerate -m "describe change"
-   alembic upgrade head
-   ```
-
-On Vercel, set `BOOTSTRAP_TABLES=false` and apply schema via Alembic or D1 SQL before deploy.
-
-## Cloudflare D1 (production)
-
-Export the generated DDL from Alembic or `scripts/bootstrap_db.py`, then apply on D1:
+Schema changes are numbered SQL files in this directory. Apply them to Cloudflare D1. Do not edit a migration after it has been applied.
 
 ```bash
-wrangler d1 execute habit-tracker --remote --file=path/to/migration.sql
+npx wrangler d1 execute habit-tracker --remote --file=migrations/0002_indexes.sql
 ```
 
-The API should **not** rely on `ensure_tables()` when `VERCEL` is set.
+`0001_initial_schema.sql` created the business tables. `0002_indexes.sql` adds the uniqueness and lookup indexes. The Worker reads and writes those tables through the `DB` binding. There is no SQLAlchemy metadata and no Alembic history.

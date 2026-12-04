@@ -21,162 +21,162 @@ router = APIRouter(prefix="/auth", tags=["Auth API"])
 
 
 @router.get("/me", response_model=UserPrivate)
-def get_me(
+async def get_me(
     token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.get_current_user(token)
+    return await auth_service.get_current_user(token)
 
 
 @router.get("/check-username", response_model=AvailabilityResponse)
 @limiter.limit(settings.auth_rate_limit)
-def check_username(
+async def check_username(
     request: Request,
     username: str,
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.check_username_available(username)
+    return await auth_service.check_username_available(username)
 
 
 @router.get("/check-email", response_model=AvailabilityResponse)
 @limiter.limit(settings.auth_rate_limit)
-def check_email(
+async def check_email(
     request: Request,
     email: str,
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.check_email_available(email)
+    return await auth_service.check_email_available(email)
 
 
 @router.get("/sessions", response_model=SessionListResponse)
-def list_sessions(
+async def list_sessions(
     token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.list_sessions(token)
+    return await auth_service.list_sessions(token)
 
 
 @router.delete("/sessions/{session_id}", response_model=MessageResponse)
-def revoke_session(
+async def revoke_session(
     session_id: int,
     token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.revoke_session(session_id, token)
+    return await auth_service.revoke_session(session_id, token)
 
 
 @router.post("/register", response_model=MessageResponse)
 @limiter.limit(settings.auth_rate_limit)
-def register(
+async def register(
     request: Request,
     user_create: UserCreate,
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.register_user(user_create)
+    return await auth_service.register_user(user_create)
 
 
 @router.post("/login")
 @limiter.limit(settings.auth_rate_limit)
-def login(
+async def login(
     request: Request,
     body: LoginRequest,
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.login_user(body.username, body.password)
+    return await auth_service.login_user(body.username, body.password)
 
 
 @router.post("/refresh")
 @limiter.limit(settings.auth_rate_limit)
-def refresh(
+async def refresh(
     request: Request,
     body: RefreshRequest,
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.refresh_token(body.refresh_token)
+    return await auth_service.refresh_token(body.refresh_token)
 
 
 @router.post("/logout", response_model=MessageResponse)
-def logout(
+async def logout(
     token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.logout_user(token)
+    return await auth_service.logout_user(token)
 
 
 @router.post("/logout-all", response_model=MessageResponse)
-def logout_all(
+async def logout_all(
     body: LogoutAllRequest,
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.logout_all_devices(body.refresh_token)
+    return await auth_service.logout_all_devices(body.refresh_token)
 
 
 @router.post("/forget-password", response_model=MessageResponse)
 @limiter.limit(settings.auth_rate_limit)
-def forget_password(
+async def forget_password(
     request: Request,
     body: ForgetPasswordRequest,
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.forget_password(body.email)
+    return await auth_service.forget_password(body.email)
 
 
 @router.post("/verify-reset-token", response_model=MessageResponse)
 @limiter.limit(settings.auth_rate_limit)
-def verify_reset_token(
+async def verify_reset_token(
     request: Request,
     reset_token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.verify_reset_token(reset_token)
+    return await auth_service.verify_reset_token(reset_token)
 
 
 @router.post("/reset-password", response_model=MessageResponse)
 @limiter.limit(settings.auth_rate_limit)
-def reset_password(
+async def reset_password(
     request: Request,
     body: ResetPasswordRequest,
     reset_token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.reset_password(reset_token, body.new_password)
+    return await auth_service.reset_password(reset_token, body.new_password)
 
 
 @router.post("/change-password", response_model=MessageResponse)
-def change_password(
+async def change_password(
     body: ChangePasswordRequest,
     token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.change_password(token, body.current_password, body.new_password)
+    return await auth_service.change_password(token, body.current_password, body.new_password)
 
 
 @router.post("/verify-email/send", response_model=MessageResponse)
 @limiter.limit(settings.auth_rate_limit)
-def send_verification_email(
+async def send_verification_email(
     request: Request,
     token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.send_verification_email(token)
+    return await auth_service.send_verification_email(token)
 
 
 @router.post("/verify-email/confirm", response_model=MessageResponse)
 @limiter.limit(settings.auth_rate_limit)
-def verify_email(
+async def verify_email(
     request: Request,
     body: VerifyEmailRequest,
     token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.verify_email(body.verification_code, token)
+    return await auth_service.verify_email(body.verification_code, token)
 
 
 @router.post("/verify-email/resend", response_model=MessageResponse)
 @limiter.limit(settings.auth_rate_limit)
-def resend_verification_email(
+async def resend_verification_email(
     request: Request,
     token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return auth_service.resend_verification_email(token)
+    return await auth_service.resend_verification_email(token)

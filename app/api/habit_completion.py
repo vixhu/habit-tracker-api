@@ -17,75 +17,75 @@ router = APIRouter(prefix="/habit-completion", tags=["Habit Completion API"])
 
 
 @router.post("/complete")
-def complete_habit(
+async def complete_habit(
     habit_completion_data: HabitCompletionCreate,
     token: str = Depends(oauth2_scheme),
     habit_completion_service: HabitCompletionService = Depends(
         get_habit_completion_service
     ),
 ):
-    return habit_completion_service.complete_habit(habit_completion_data, token)
+    return await habit_completion_service.complete_habit(habit_completion_data, token)
 
 
 @router.post("/undo/{habit_completion_id}")
-def undo_habit_completion(
+async def undo_habit_completion(
     habit_completion_id: int,
     token: str = Depends(oauth2_scheme),
     habit_completion_service: HabitCompletionService = Depends(
         get_habit_completion_service
     ),
 ):
-    return habit_completion_service.undo_habit_completion(habit_completion_id, token)
+    return await habit_completion_service.undo_habit_completion(habit_completion_id, token)
 
 
 @router.put("/update")
-def update_habit_completion(
+async def update_habit_completion(
     habit_completion_data: HabitCompletionUpdate,
     token: str = Depends(oauth2_scheme),
     habit_completion_service: HabitCompletionService = Depends(
         get_habit_completion_service
     ),
 ):
-    return habit_completion_service.update_habit_completion(
+    return await habit_completion_service.update_habit_completion(
         habit_completion_data, token
     )
 
 
 @router.get("/by-date/{completion_date}", response_model=list[HabitCompletionResponse])
-def get_completion_by_date(
+async def get_completion_by_date(
     completion_date: date,
     token: str = Depends(oauth2_scheme),
     habit_completion_service: HabitCompletionService = Depends(
         get_habit_completion_service
     ),
 ):
-    return habit_completion_service.get_completion_by_date(completion_date, token)
+    return await habit_completion_service.get_completion_by_date(completion_date, token)
 
 
 @router.get("/daily/{completion_date}", response_model=list[HabitCompletionResponse])
-def get_daily_completions(
+async def get_daily_completions(
     completion_date: date,
     token: str = Depends(oauth2_scheme),
     habit_completion_service: HabitCompletionService = Depends(
         get_habit_completion_service
     ),
 ):
-    return habit_completion_service.get_daily_completions(completion_date, token)
+    return await habit_completion_service.get_daily_completions(completion_date, token)
 
 
 @router.get("/by-habit/{habit_id}", response_model=list[HabitCompletionResponse])
-def get_all_habit_completions(
+async def get_all_habit_completions(
     habit_id: int,
     token: str = Depends(oauth2_scheme),
     habit_completion_service: HabitCompletionService = Depends(
         get_habit_completion_service
     ),
 ):
-    return habit_completion_service.get_all_habit_completions(habit_id, token)
+    return await habit_completion_service.get_all_habit_completions(habit_id, token)
 
 
 @router.get("/by-date-range", response_model=list[HabitCompletionResponse])
-def get_completions_by_date_range(
+async def get_completions_by_date_range(
     from_date: date,
     to_date: date,
     token: str = Depends(oauth2_scheme),
@@ -93,6 +93,6 @@ def get_completions_by_date_range(
         get_habit_completion_service
     ),
 ):
-    return habit_completion_service.get_completions_by_date_range(
+    return await habit_completion_service.get_completions_by_date_range(
         from_date, to_date, token
     )

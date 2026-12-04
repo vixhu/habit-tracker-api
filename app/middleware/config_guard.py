@@ -26,7 +26,7 @@ class ConfigGuardMiddleware:
             return
 
         path = scope.get("path", "")
-        if path in _EXEMPT_PATHS or not settings.runtime_config_errors:
+        if path in _EXEMPT_PATHS or path.startswith("/health") or not settings.runtime_config_errors:
             await self.app(scope, receive, send)
             return
 

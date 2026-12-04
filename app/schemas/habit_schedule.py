@@ -1,6 +1,6 @@
 from datetime import time
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class HabitScheduleCreate(BaseModel):
@@ -10,10 +10,12 @@ class HabitScheduleCreate(BaseModel):
 
 
 class HabitScheduleResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     habit_id: int
     day_of_week: int
-    target_time: time
+    target_time: time | None = None
 
 
 class HabitScheduleUpdate(BaseModel):

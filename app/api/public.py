@@ -7,7 +7,7 @@ router = APIRouter(prefix="/public", tags=["Public API"])
 
 
 @router.get("/{username}", response_model=PublicProfileResponse)
-def get_public_profile(
+async def get_public_profile(
     username: str, user_service: UserService = Depends(get_user_service)
 ):
-    return user_service.get_public_profile(username)
+    return await user_service.get_public_profile(username)

@@ -14,53 +14,53 @@ router = APIRouter(prefix="/users", tags=["Users API"])
 
 
 @router.get("/me", response_model=UserPrivate)
-def get_me(
+async def get_me(
     token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
 ):
-    return user_service.get_me(token)
+    return await user_service.get_me(token)
 
 
 @router.get("/me/export")
-def export_my_data(
+async def export_my_data(
     token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
 ):
-    return user_service.export_user_data(token)
+    return await user_service.export_user_data(token)
 
 
 @router.get("/{username}", response_model=UserPrivate)
-def get_profile(
+async def get_profile(
     username: str,
     token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
 ):
-    return user_service.get_profile(username, token)
+    return await user_service.get_profile(username, token)
 
 
 @router.put("/{username}", response_model=MessageResponse)
-def update_profile(
+async def update_profile(
     username: str,
     user_update: UserUpdate,
     token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
 ):
-    user_service.assert_path_username(username, token)
-    return user_service.update_profile(user_update, token)
+    await user_service.assert_path_username(username, token)
+    return await user_service.update_profile(user_update, token)
 
 
 @router.put("/{username}/email", response_model=MessageResponse)
-def update_email(
+async def update_email(
     username: str,
     body: EmailUpdateRequest,
     token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
     email_service: EmailService = Depends(get_email_service),
 ):
-    user_service.assert_path_username(username, token)
-    result = user_service.update_email(body.email, token)
+    await user_service.assert_path_username(username, token)
+    result = await user_service.update_email(body.email, token)
     if result.get("requires_verification"):
-        otp_result = email_service.send_otp(token)
+        otp_result = await email_service.send_otp(token)
         response = MessageResponse(
             status=result["status"],
             message=result["message"],
@@ -73,33 +73,33 @@ def update_email(
 
 
 @router.put("/{username}/avatar", response_model=MessageResponse)
-def update_avatar(
+async def update_avatar(
     username: str,
     avatar_url: str,
     token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
 ):
-    user_service.assert_path_username(username, token)
-    return user_service.update_avatar(avatar_url, token)
+    await user_service.assert_path_username(username, token)
+    return await user_service.update_avatar(avatar_url, token)
 
 
 @router.put("/{username}/timezone", response_model=MessageResponse)
-def update_timezone(
+async def update_timezone(
     username: str,
     timezone: str,
     token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
 ):
-    user_service.assert_path_username(username, token)
-    return user_service.update_timezone(timezone, token)
+    await user_service.assert_path_username(username, token)
+    return await user_service.update_timezone(timezone, token)
 
 
 @router.delete("/{username}/delete", response_model=MessageResponse)
-def delete_account(
+async def delete_account(
     username: str,
     token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
 ):
-    user = user_service.get_user_from_token(token)
-    user_service.assert_path_username(username, token)
-    return user_service.delete_account(user.id, token)
+    user = await user_service.get_user_from_token(token)
+    await user_service.assert_path_username(username, token)
+    return await user_service.delete_account(user.id, token)

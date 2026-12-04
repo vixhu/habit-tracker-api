@@ -1,73 +1,76 @@
 from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException
-from sqlalchemy.orm import Session
 
-from app.models.ai_insights import AIInsight
+from app.d1 import execute, fetch_one, fetch_page
 from app.schemas.insights import InsightListResponse, InsightResponse
 from app.services.user_service import UserService, get_user_service
 from database import get_db
 
 
 class InsightService:
-    def __init__(self, db: Session, user_service: UserService):
+    def __init__(self, db, user_service: UserService):
         self.db = db
         self.user_service = user_service
 
-    def list_insights(
+    async def list_insights(
         self, token: str, *, unread_only: bool = False, limit: int = 50, offset: int = 0
     ) -> InsightListResponse:
-        user = self.user_service.get_user_from_token(token)
+        user = await self.user_service.get_user_from_token(token)
         now = datetime.now(timezone.utc)
-        query = self.db.query(AIInsight).filter(
-            AIInsight.user_id == user.id,
-            AIInsight.expires_at > now,
-        )
+        where = "user_id = ? AND expires_at > ?"
+        params: list = [user.id, now]
         if unread_only:
-            query = query.filter(AIInsight.is_read == False)
-        total = query.count()
-        rows = (
-            query.order_by(AIInsight.generated_at.desc())
-            .offset(max(offset, 0))
-            .limit(min(max(limit, 1), 100))
-            .all()
+            where += " AND is_read = 0"
+        total_row = await fetch_one(
+            self.db, f"SELECT COUNT(*) AS total FROM ai_insights WHERE {where}", tuple(params)
+        )
+        total = int(total_row["total"]) if total_row is not None else 0
+        rows = await fetch_page(
+            self.db,
+            f"SELECT * FROM ai_insights WHERE {where} ORDER BY generated_at DESC",
+            tuple(params),
+            limit=limit,
+            offset=offset,
         )
         return InsightListResponse(
             items=[InsightResponse.model_validate(row) for row in rows],
             total=total,
         )
 
-    def mark_read(self, insight_id: int, token: str) -> dict:
-        user = self.user_service.get_user_from_token(token)
-        insight = (
-            self.db.query(AIInsight)
-            .filter(AIInsight.id == insight_id, AIInsight.user_id == user.id)
-            .first()
+    async def mark_read(self, insight_id: int, token: str) -> dict:
+        user = await self.user_service.get_user_from_token(token)
+        insight = await fetch_one(
+            self.db,
+            "SELECT id FROM ai_insights WHERE id = ? AND user_id = ?",
+            (insight_id, user.id),
         )
         if insight is None:
             raise HTTPException(status_code=404, detail="Insight not found")
-        insight.is_read = True
-        self.db.commit()
+        await execute(
+            self.db,
+            "UPDATE ai_insights SET is_read = 1 WHERE id = ?",
+            (insight_id,),
+        )
         return {"status": "success", "message": "Insight marked as read"}
 
-    def mark_all_read(self, token: str) -> dict:
-        user = self.user_service.get_user_from_token(token)
+    async def mark_all_read(self, token: str) -> dict:
+        user = await self.user_service.get_user_from_token(token)
         now = datetime.now(timezone.utc)
-        (
-            self.db.query(AIInsight)
-            .filter(
-                AIInsight.user_id == user.id,
-                AIInsight.is_read == False,
-                AIInsight.expires_at > now,
-            )
-            .update({AIInsight.is_read: True})
+        await execute(
+            self.db,
+            """
+            UPDATE ai_insights
+            SET is_read = 1
+            WHERE user_id = ? AND is_read = 0 AND expires_at > ?
+            """,
+            (user.id, now),
         )
-        self.db.commit()
         return {"status": "success", "message": "All insights marked as read"}
 
 
-def get_insight_service(
-    db: Session = Depends(get_db),
+async def get_insight_service(
+    db=Depends(get_db),
     user_service: UserService = Depends(get_user_service),
 ) -> InsightService:
     return InsightService(db, user_service)
