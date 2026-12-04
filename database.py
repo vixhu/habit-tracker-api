@@ -5,7 +5,6 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy.pool import NullPool, StaticPool
 
 from config import settings
-from d1_bridge import connect as connect_d1
 
 
 def resolve_database_url(url: str) -> str:
@@ -19,15 +18,6 @@ def resolve_database_url(url: str) -> str:
 
 
 def _engine():
-    bridge_url = (settings.d1_bridge_url or "").strip()
-    bridge_secret = (settings.d1_bridge_secret or "").strip()
-    if bridge_url and bridge_secret:
-        return create_engine(
-            "sqlite://",
-            creator=lambda: connect_d1(bridge_url, bridge_secret),
-            poolclass=NullPool,
-        )
-
     database_url = resolve_database_url(settings.database_url)
     if ":memory:" in database_url:
         return create_engine(

@@ -7,7 +7,6 @@ test.db
 habit_tracker.db
 .ruff_cache/
 .pytest_cache/
-.wrangler/
 node_modules/
 
 .vercel

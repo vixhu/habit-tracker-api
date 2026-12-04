@@ -10,14 +10,6 @@
    alembic upgrade head
    ```
 
-On Vercel, set `BOOTSTRAP_TABLES=false` and apply schema via Alembic or D1 SQL before deploy.
-
-## Cloudflare D1 (production)
-
-Export the generated DDL from Alembic or `scripts/bootstrap_db.py`, then apply on D1:
-
-```bash
-wrangler d1 execute habit-tracker --remote --file=path/to/migration.sql
-```
+On Vercel, set `BOOTSTRAP_TABLES=false` and apply the schema via Alembic before deploy.
 
 The API should **not** rely on `ensure_tables()` when `VERCEL` is set.

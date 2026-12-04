@@ -3,8 +3,6 @@ import uuid
 
 os.environ["APP_ENV"] = "development"
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
-os.environ["D1_BRIDGE_URL"] = ""
-os.environ["D1_BRIDGE_SECRET"] = ""
 os.environ["BOOTSTRAP_TABLES"] = "true"
 os.environ["DEBUG_RETURN_OTP"] = "true"
 os.environ["EMAIL_PROVIDER"] = "log"

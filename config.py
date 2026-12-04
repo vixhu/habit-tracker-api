@@ -13,10 +13,6 @@ _MIN_SECRET_LEN = 32
 
 class Settings(BaseSettings):
     database_url: str = "sqlite:///./habit_tracker.db"
-    cloudflare_d1_database_id: str = "a8d25c23-b702-4313-a18f-f99dc2e5daf7"
-    cloudflare_d1_database_name: str = "habit-tracker"
-    d1_bridge_url: str = ""
-    d1_bridge_secret: str = ""
     access_secret: str = "change-me-access"
     refresh_secret: str = "change-me-refresh"
     temp_secret: str = "change-me-temp"
@@ -81,14 +77,6 @@ class Settings(BaseSettings):
 
     def validate_runtime(self) -> None:
         if self.is_production:
-            missing_bridge = not (
-                (self.d1_bridge_url or "").strip()
-                and (self.d1_bridge_secret or "").strip()
-            )
-            if missing_bridge:
-                raise RuntimeError(
-                    "Production requires D1_BRIDGE_URL and D1_BRIDGE_SECRET"
-                )
             if self.debug_return_otp:
                 raise RuntimeError("DEBUG_RETURN_OTP must be false in production")
             for name, value in (
