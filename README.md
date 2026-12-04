@@ -51,9 +51,9 @@ uv run pytest
 |------|--------|
 | Auth | `/auth` (register, login, refresh, password reset, email verify) |
 | Habits | `/habits` |
-| Completions | `/habit-completion` |
-| Schedules | `/habit-schedule` |
-| Tracking | `/habit-tracking` |
+| Completions | `/habit-completions` |
+| Schedules | `/habit-schedules` |
+| Tracking | `/habit-events` |
 | Streaks | `/streaks` |
 | Dashboard | `/dashboard` |
 | Settings | `/user-settings` |
@@ -62,4 +62,4 @@ uv run pytest
 | Insights | `/insights` |
 | Health | `/health` |
 
-Also: `GET /users/me`, `GET /users/me/export`, `GET /auth/me`, `GET /auth/sessions`, `GET /auth/check-username`, `GET /auth/check-email`, `POST /habit-tracking/undo-miss/{habit_id}`.
+Also: `GET /users/me`, `GET /users/me/export`, `GET /auth/me`, `GET /auth/sessions`, `GET /auth/check-username`, `GET /auth/check-email`, and `DELETE /habit-events/habits/{habit_id}/miss`.

@@ -1,18 +1,18 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.schemas.insights import InsightListResponse
 from app.schemas.users import MessageResponse
 from app.services.insight_service import InsightService, get_insight_service
 from app.services.token_service import get_bearer_token
 
-router = APIRouter(prefix="/insights", tags=["Insights API"])
+router = APIRouter(prefix="/insights", tags=["Insights"])
 
 
 @router.get("", response_model=InsightListResponse)
 async def list_insights(
     unread_only: bool = False,
-    limit: int = 50,
-    offset: int = 0,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     token: str = Depends(get_bearer_token),
     insight_service: InsightService = Depends(get_insight_service),
 ):

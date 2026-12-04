@@ -1,8 +1,11 @@
 from fastapi import APIRouter, Depends
 
 from app.schemas.users import (
+    AvatarUpdateRequest,
     EmailUpdateRequest,
     MessageResponse,
+    TimezoneUpdateRequest,
+    UserDataExportResponse,
     UserPrivate,
     UserUpdate,
 )
@@ -10,7 +13,7 @@ from app.services.email_service import EmailService, get_email_service
 from app.services.token_service import get_bearer_token
 from app.services.user_service import UserService, get_user_service
 
-router = APIRouter(prefix="/users", tags=["Users API"])
+router = APIRouter(prefix="/users", tags=["Users"])
 
 
 @router.get("/me", response_model=UserPrivate)
@@ -21,7 +24,7 @@ async def get_me(
     return await user_service.get_me(token)
 
 
-@router.get("/me/export")
+@router.get("/me/export", response_model=UserDataExportResponse)
 async def export_my_data(
     token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
@@ -75,26 +78,26 @@ async def update_email(
 @router.put("/{username}/avatar", response_model=MessageResponse)
 async def update_avatar(
     username: str,
-    avatar_url: str,
+    body: AvatarUpdateRequest,
     token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
 ):
     await user_service.assert_path_username(username, token)
-    return await user_service.update_avatar(avatar_url, token)
+    return await user_service.update_avatar(body.avatar_url, token)
 
 
 @router.put("/{username}/timezone", response_model=MessageResponse)
 async def update_timezone(
     username: str,
-    timezone: str,
+    body: TimezoneUpdateRequest,
     token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
 ):
     await user_service.assert_path_username(username, token)
-    return await user_service.update_timezone(timezone, token)
+    return await user_service.update_timezone(body.timezone, token)
 
 
-@router.delete("/{username}/delete", response_model=MessageResponse)
+@router.delete("/{username}", response_model=MessageResponse)
 async def delete_account(
     username: str,
     token: str = Depends(get_bearer_token),

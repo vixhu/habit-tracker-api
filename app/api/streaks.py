@@ -11,9 +11,9 @@ from app.schemas.streak import (
     WeeklySuccessRateResponse,
 )
 from app.services.streak_service import StreakService, get_streak_service
-from app.services.token_service import oauth2_scheme
+from app.services.token_service import get_bearer_token
 
-router = APIRouter(prefix="/streaks", tags=["Streaks API"])
+router = APIRouter(prefix="/streaks", tags=["Streaks"])
 
 
 @router.get(
@@ -24,7 +24,7 @@ router = APIRouter(prefix="/streaks", tags=["Streaks API"])
 async def get_current_streak(
     habit_id: int,
     as_of_date: date | None = None,
-    token: str = Depends(oauth2_scheme),
+    token: str = Depends(get_bearer_token),
     streak_service: StreakService = Depends(get_streak_service),
 ):
     return await streak_service.get_current_streak(habit_id, token, as_of_date)
@@ -36,7 +36,7 @@ async def get_current_streak(
 )
 async def get_longest_streak(
     habit_id: int,
-    token: str = Depends(oauth2_scheme),
+    token: str = Depends(get_bearer_token),
     streak_service: StreakService = Depends(get_streak_service),
 ):
     return await streak_service.get_longest_streak(habit_id, token)
@@ -49,7 +49,7 @@ async def get_longest_streak(
 async def get_streak_at_date(
     habit_id: int,
     as_of_date: date,
-    token: str = Depends(oauth2_scheme),
+    token: str = Depends(get_bearer_token),
     streak_service: StreakService = Depends(get_streak_service),
 ):
     return await streak_service.get_streak_at_date(habit_id, token, as_of_date)
@@ -64,7 +64,7 @@ async def get_streak_history(
     habit_id: int,
     from_date: date | None = None,
     to_date: date | None = None,
-    token: str = Depends(oauth2_scheme),
+    token: str = Depends(get_bearer_token),
     streak_service: StreakService = Depends(get_streak_service),
 ):
     return await streak_service.get_streak_history(habit_id, token, from_date, to_date)
@@ -79,7 +79,7 @@ async def get_completion_rate(
     habit_id: int,
     from_date: date | None = None,
     to_date: date | None = None,
-    token: str = Depends(oauth2_scheme),
+    token: str = Depends(get_bearer_token),
     streak_service: StreakService = Depends(get_streak_service),
 ):
     return await streak_service.get_completion_rate(habit_id, token, from_date, to_date)
@@ -94,10 +94,12 @@ async def get_consistency_score(
     habit_id: int,
     from_date: date | None = None,
     to_date: date | None = None,
-    token: str = Depends(oauth2_scheme),
+    token: str = Depends(get_bearer_token),
     streak_service: StreakService = Depends(get_streak_service),
 ):
-    return await streak_service.get_consistency_score(habit_id, token, from_date, to_date)
+    return await streak_service.get_consistency_score(
+        habit_id, token, from_date, to_date
+    )
 
 
 @router.get(
@@ -108,7 +110,7 @@ async def get_consistency_score(
 async def get_weekly_success_rate(
     habit_id: int,
     week_start: date,
-    token: str = Depends(oauth2_scheme),
+    token: str = Depends(get_bearer_token),
     streak_service: StreakService = Depends(get_streak_service),
 ):
     return await streak_service.get_weekly_success_rate(habit_id, token, week_start)

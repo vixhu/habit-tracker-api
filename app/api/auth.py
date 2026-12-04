@@ -8,6 +8,7 @@ from app.schemas.auth import (
     LogoutAllRequest,
     RefreshRequest,
     ResetPasswordRequest,
+    TokenPairResponse,
     VerifyEmailRequest,
 )
 from app.schemas.availability import AvailabilityResponse
@@ -17,7 +18,7 @@ from app.services.auth_service import AuthService, get_auth_service
 from app.services.token_service import get_bearer_token
 from config import settings
 
-router = APIRouter(prefix="/auth", tags=["Auth API"])
+router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 @router.get("/me", response_model=UserPrivate)
@@ -65,7 +66,7 @@ async def revoke_session(
     return await auth_service.revoke_session(session_id, token)
 
 
-@router.post("/register", response_model=MessageResponse)
+@router.post("/register", response_model=MessageResponse, status_code=201)
 @limiter.limit(settings.auth_rate_limit)
 async def register(
     request: Request,
@@ -75,7 +76,7 @@ async def register(
     return await auth_service.register_user(user_create)
 
 
-@router.post("/login")
+@router.post("/login", response_model=TokenPairResponse)
 @limiter.limit(settings.auth_rate_limit)
 async def login(
     request: Request,
@@ -85,7 +86,7 @@ async def login(
     return await auth_service.login_user(body.username, body.password)
 
 
-@router.post("/refresh")
+@router.post("/refresh", response_model=TokenPairResponse)
 @limiter.limit(settings.auth_rate_limit)
 async def refresh(
     request: Request,
@@ -111,7 +112,7 @@ async def logout_all(
     return await auth_service.logout_all_devices(body.refresh_token)
 
 
-@router.post("/forget-password", response_model=MessageResponse)
+@router.post("/password-reset/request", response_model=MessageResponse)
 @limiter.limit(settings.auth_rate_limit)
 async def forget_password(
     request: Request,
@@ -121,7 +122,7 @@ async def forget_password(
     return await auth_service.forget_password(body.email)
 
 
-@router.post("/verify-reset-token", response_model=MessageResponse)
+@router.post("/password-reset/verify", response_model=MessageResponse)
 @limiter.limit(settings.auth_rate_limit)
 async def verify_reset_token(
     request: Request,
@@ -131,7 +132,7 @@ async def verify_reset_token(
     return await auth_service.verify_reset_token(reset_token)
 
 
-@router.post("/reset-password", response_model=MessageResponse)
+@router.post("/password-reset/confirm", response_model=MessageResponse)
 @limiter.limit(settings.auth_rate_limit)
 async def reset_password(
     request: Request,
@@ -142,13 +143,15 @@ async def reset_password(
     return await auth_service.reset_password(reset_token, body.new_password)
 
 
-@router.post("/change-password", response_model=MessageResponse)
+@router.post("/password/change", response_model=MessageResponse)
 async def change_password(
     body: ChangePasswordRequest,
     token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
 ):
-    return await auth_service.change_password(token, body.current_password, body.new_password)
+    return await auth_service.change_password(
+        token, body.current_password, body.new_password
+    )
 
 
 @router.post("/verify-email/send", response_model=MessageResponse)
