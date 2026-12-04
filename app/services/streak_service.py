@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from fastapi import Depends, HTTPException
 
 from app.d1 import fetch_one
-from app.schemas.streak import (
+from app.schemas.streaks import (
     CompletionRateResponse,
     ConsistencyScoreResponse,
     LongestStreakResponse,
@@ -47,7 +47,9 @@ from app.services.streak_calculator import (  # noqa: E402,F401
 
 
 class StreakService:
-    def __init__(self, db, user_service: UserService, validation_service: ValidationService):
+    def __init__(
+        self, db, user_service: UserService, validation_service: ValidationService
+    ):
         self.db = db
         self.user_service = user_service
         self.validation_service = validation_service
@@ -119,7 +121,9 @@ class StreakService:
             streak_days=streak_days,
         )
 
-    async def get_longest_streak(self, habit_id: int, token: str) -> LongestStreakResponse:
+    async def get_longest_streak(
+        self, habit_id: int, token: str
+    ) -> LongestStreakResponse:
         user, habit = await self._get_habit(habit_id, token)
         today = user_today(user)
         life_end = habit.end_date or today
@@ -197,7 +201,9 @@ class StreakService:
             user, habit, from_date, to_date
         )
         scheduled_count, _, rate = completion_rate(scheduled, status_by_date)
-        streak_at_end = streak_length_backward(scheduled, status_by_date, to_date, today)
+        streak_at_end = streak_length_backward(
+            scheduled, status_by_date, to_date, today
+        )
         score = consistency_score(scheduled_count, rate, streak_at_end)
         return ConsistencyScoreResponse(
             habit_id=habit.id,

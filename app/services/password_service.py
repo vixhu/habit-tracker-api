@@ -21,7 +21,11 @@ class PasswordService:
         return f"{_PREFIX}${_ITERATIONS}${salt}${digest}"
 
     def verify_password(self, plain_password: str, hashed_password: str | None) -> bool:
-        if not plain_password or not isinstance(hashed_password, str) or not hashed_password:
+        if (
+            not plain_password
+            or not isinstance(hashed_password, str)
+            or not hashed_password
+        ):
             return False
         if hashed_password.startswith("$2"):
             return _verify_bcrypt(plain_password, hashed_password)

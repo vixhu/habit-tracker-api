@@ -4,9 +4,9 @@ from app.schemas.users import (
     AvatarUpdateRequest,
     EmailUpdateRequest,
     MessageResponse,
+    PrivateUserResponse,
     TimezoneUpdateRequest,
     UserDataExportResponse,
-    UserPrivate,
     UserUpdate,
 )
 from app.services.email_service import EmailService, get_email_service
@@ -16,7 +16,7 @@ from app.services.user_service import UserService, get_user_service
 router = APIRouter(prefix="/users", tags=["Users"])
 
 
-@router.get("/me", response_model=UserPrivate)
+@router.get("/me", response_model=PrivateUserResponse)
 async def get_me(
     token: str = Depends(get_bearer_token),
     user_service: UserService = Depends(get_user_service),
@@ -32,7 +32,7 @@ async def export_my_data(
     return await user_service.export_user_data(token)
 
 
-@router.get("/{username}", response_model=UserPrivate)
+@router.get("/{username}", response_model=PrivateUserResponse)
 async def get_profile(
     username: str,
     token: str = Depends(get_bearer_token),
@@ -41,7 +41,7 @@ async def get_profile(
     return await user_service.get_profile(username, token)
 
 
-@router.put("/{username}", response_model=MessageResponse)
+@router.patch("/{username}", response_model=MessageResponse)
 async def update_profile(
     username: str,
     user_update: UserUpdate,
@@ -52,7 +52,7 @@ async def update_profile(
     return await user_service.update_profile(user_update, token)
 
 
-@router.put("/{username}/email", response_model=MessageResponse)
+@router.patch("/{username}/email", response_model=MessageResponse)
 async def update_email(
     username: str,
     body: EmailUpdateRequest,
@@ -75,7 +75,7 @@ async def update_email(
     return MessageResponse(**result)
 
 
-@router.put("/{username}/avatar", response_model=MessageResponse)
+@router.patch("/{username}/avatar", response_model=MessageResponse)
 async def update_avatar(
     username: str,
     body: AvatarUpdateRequest,
@@ -86,7 +86,7 @@ async def update_avatar(
     return await user_service.update_avatar(body.avatar_url, token)
 
 
-@router.put("/{username}/timezone", response_model=MessageResponse)
+@router.patch("/{username}/timezone", response_model=MessageResponse)
 async def update_timezone(
     username: str,
     body: TimezoneUpdateRequest,

@@ -30,15 +30,15 @@ app.add_middleware(
 router_modules = [
     "app.api.auth",
     "app.api.habits",
-    "app.api.habit_completion",
-    "app.api.habit_schedule",
-    "app.api.habit_tracking",
+    "app.api.habit_completions",
+    "app.api.habit_schedules",
+    "app.api.habit_events",
     "app.api.dashboard",
     "app.api.streaks",
     "app.api.user_settings",
     "app.api.users",
     "app.api.insights",
-    "app.api.public",
+    "app.api.public_profiles",
 ]
 
 loaded_routers = []
@@ -55,16 +55,12 @@ for module_name in router_modules:
 
     except Exception as exc:
         failed_routers[module_name] = str(exc)
-        logger.exception(
-            "Failed to load router: %s", module_name
-        )
+        logger.exception("Failed to load router: %s", module_name)
 
 
 @app.get("/", tags=["System"])
 async def root():
-    return {
-        "message": "Habit Tracker API is running"
-    }
+    return {"message": "Habit Tracker API is running"}
 
 
 @app.get("/health", tags=["System"])

@@ -279,7 +279,9 @@ class TokenService:
             "token_type": "bearer",
         }
 
-    async def rotate_refresh_token(self, refresh_token: str, user_id: int, user_role: str):
+    async def rotate_refresh_token(
+        self, refresh_token: str, user_id: int, user_role: str
+    ):
         access_token = self.create_access_token(user_id, user_role)
         new_refresh = self.create_refresh_token(user_id, user_role)
         now = utc_now()

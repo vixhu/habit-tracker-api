@@ -2,7 +2,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends
 
-from app.schemas.streak import (
+from app.schemas.streaks import (
     CompletionRateResponse,
     ConsistencyScoreResponse,
     LongestStreakResponse,
@@ -13,11 +13,11 @@ from app.schemas.streak import (
 from app.services.streak_service import StreakService, get_streak_service
 from app.services.token_service import get_bearer_token
 
-router = APIRouter(prefix="/streaks", tags=["Streaks"])
+router = APIRouter(tags=["Streaks"])
 
 
 @router.get(
-    "/habit/{habit_id}/current",
+    "/habits/{habit_id}/streaks/current",
     response_model=StreakCountResponse,
     description="Current streak as of today (user timezone) or optional as_of_date.",
 )
@@ -31,7 +31,7 @@ async def get_current_streak(
 
 
 @router.get(
-    "/habit/{habit_id}/longest",
+    "/habits/{habit_id}/streaks/longest",
     response_model=LongestStreakResponse,
 )
 async def get_longest_streak(
@@ -43,7 +43,7 @@ async def get_longest_streak(
 
 
 @router.get(
-    "/habit/{habit_id}/at-date/{as_of_date}",
+    "/habits/{habit_id}/streaks/date/{as_of_date}",
     response_model=StreakCountResponse,
 )
 async def get_streak_at_date(
@@ -56,7 +56,7 @@ async def get_streak_at_date(
 
 
 @router.get(
-    "/habit/{habit_id}/history",
+    "/habits/{habit_id}/streaks/history",
     response_model=StreakHistoryResponse,
     description="Daily streak history; defaults to last 30 days if dates omitted.",
 )
@@ -71,7 +71,7 @@ async def get_streak_history(
 
 
 @router.get(
-    "/habit/{habit_id}/completion-rate",
+    "/habits/{habit_id}/streaks/completion-rate",
     response_model=CompletionRateResponse,
     description="Completion rate over scheduled days; defaults to the last 30 days.",
 )
@@ -86,7 +86,7 @@ async def get_completion_rate(
 
 
 @router.get(
-    "/habit/{habit_id}/consistency-score",
+    "/habits/{habit_id}/streaks/consistency-score",
     response_model=ConsistencyScoreResponse,
     description="Consistency score (0–100); defaults to the last 30 days.",
 )
@@ -103,7 +103,7 @@ async def get_consistency_score(
 
 
 @router.get(
-    "/habit/{habit_id}/weekly-success-rate",
+    "/habits/{habit_id}/streaks/weekly-success-rate",
     response_model=WeeklySuccessRateResponse,
     description="Weekly success rate for the week containing week_start.",
 )

@@ -20,7 +20,7 @@ class UserUpdate(BaseModel):
     last_name: str = Field(max_length=50)
 
 
-class UserPrivate(BaseModel):
+class PrivateUserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -37,7 +37,7 @@ class UserPrivate(BaseModel):
     updated_at: datetime
 
 
-class UserPublic(BaseModel):
+class PublicUserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -62,13 +62,13 @@ class PublicHabitSummary(BaseModel):
 
 
 class PublicProfileResponse(BaseModel):
-    user: UserPublic
+    user: PublicUserResponse
     habits: list[PublicHabitSummary]
 
 
 class UserDataExportResponse(BaseModel):
     exported_at: datetime
-    user: UserPrivate
+    user: PrivateUserResponse
     settings: dict[str, Any] | None
     habits: list[dict[str, Any]]
     habit_schedules: list[dict[str, Any]]

@@ -2,7 +2,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends
 
-from app.schemas.habit_schedule import (
+from app.schemas.habit_schedules import (
     HabitScheduleCreate,
     HabitScheduleReplace,
     HabitScheduleResponse,
@@ -15,29 +15,30 @@ from app.services.habit_schedule_service import (
 )
 from app.services.token_service import get_bearer_token
 
-router = APIRouter(prefix="/habit-schedules", tags=["Habit Schedules"])
+router = APIRouter(tags=["Habit Schedules"])
 
 
-@router.get("", response_model=list[HabitScheduleResponse])
-async def get_all_habit_schedules(
+@router.get("/habit-schedules", response_model=list[HabitScheduleResponse])
+async def list_habit_schedules(
     token: str = Depends(get_bearer_token),
     habit_schedule_service: HabitScheduleService = Depends(get_habit_schedule_service),
 ):
-    return await habit_schedule_service.get_all_habit_schedules(token)
+    return await habit_schedule_service.list_habit_schedules(token)
 
 
-@router.get("/date/{schedule_date}", response_model=list[HabitScheduleResponse])
-async def get_schedules_habits_for_a_date(
+@router.get(
+    "/habit-schedules/date/{schedule_date}",
+    response_model=list[HabitScheduleResponse],
+)
+async def list_schedules_for_date(
     schedule_date: date,
     token: str = Depends(get_bearer_token),
     habit_schedule_service: HabitScheduleService = Depends(get_habit_schedule_service),
 ):
-    return await habit_schedule_service.get_schedules_habits_for_a_date(
-        schedule_date, token
-    )
+    return await habit_schedule_service.list_schedules_for_date(schedule_date, token)
 
 
-@router.post("", response_model=MessageResponse, status_code=201)
+@router.post("/habit-schedules", response_model=MessageResponse, status_code=201)
 async def create_habit_schedule(
     habit_schedule: HabitScheduleCreate,
     token: str = Depends(get_bearer_token),
@@ -46,7 +47,7 @@ async def create_habit_schedule(
     return await habit_schedule_service.create_habit_schedule(habit_schedule, token)
 
 
-@router.put("/habits/{habit_id}", response_model=MessageResponse)
+@router.put("/habits/{habit_id}/schedules", response_model=MessageResponse)
 async def replace_habit_schedules(
     habit_id: int,
     habit_schedule: HabitScheduleReplace,
@@ -57,7 +58,7 @@ async def replace_habit_schedules(
     return await habit_schedule_service.replace_habit_schedules(payload, token)
 
 
-@router.get("/{schedule_id}", response_model=HabitScheduleResponse)
+@router.get("/habit-schedules/{schedule_id}", response_model=HabitScheduleResponse)
 async def get_habit_schedule_by_id(
     schedule_id: int,
     token: str = Depends(get_bearer_token),
@@ -66,7 +67,7 @@ async def get_habit_schedule_by_id(
     return await habit_schedule_service.get_habit_schedule_by_id(schedule_id, token)
 
 
-@router.put("/{schedule_id}", response_model=MessageResponse)
+@router.put("/habit-schedules/{schedule_id}", response_model=MessageResponse)
 async def update_habit_schedule(
     schedule_id: int,
     habit_schedule: HabitScheduleUpdate,
@@ -77,7 +78,7 @@ async def update_habit_schedule(
     return await habit_schedule_service.update_schedule(payload, token)
 
 
-@router.delete("/{schedule_id}", response_model=MessageResponse)
+@router.delete("/habit-schedules/{schedule_id}", response_model=MessageResponse)
 async def delete_habit_schedule(
     schedule_id: int,
     token: str = Depends(get_bearer_token),

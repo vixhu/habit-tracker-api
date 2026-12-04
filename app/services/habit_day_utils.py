@@ -59,7 +59,9 @@ async def assert_habit_scheduled_on_date(db, habit, on_date: date):
     return schedule
 
 
-async def find_event_on_day(db, user_id: int, habit_id: int, event_type: str, on_date: date):
+async def find_event_on_day(
+    db, user_id: int, habit_id: int, event_type: str, on_date: date
+):
     day_start, day_end = utc_day_window(on_date)
     return await fetch_one(
         db,
@@ -127,7 +129,9 @@ async def batch_schedules(db, habit_ids: list[int]) -> dict[int, list]:
     return result
 
 
-async def batch_completions(db, user_id: int, habit_ids: list[int], from_date: date, to_date: date):
+async def batch_completions(
+    db, user_id: int, habit_ids: list[int], from_date: date, to_date: date
+):
     if not habit_ids:
         return {}
     rows = await fetch_all(
@@ -144,7 +148,9 @@ async def batch_completions(db, user_id: int, habit_ids: list[int], from_date: d
     return {(row.habit_id, row.completion_date): row for row in rows}
 
 
-async def batch_event_dates(db, user, habit_ids: list[int], from_date: date, to_date: date):
+async def batch_event_dates(
+    db, user, habit_ids: list[int], from_date: date, to_date: date
+):
     if not habit_ids:
         return set(), set()
     rows = await fetch_all(
@@ -200,7 +206,9 @@ def day_status_for_habit(
 ) -> InternalDayStatus:
     if not is_scheduled_on_date(habit, schedule_weekdays, day):
         return InternalDayStatus.NOT_SCHEDULED
-    completion_dates = {item for (hid, item) in completions if hid == habit.id and item == day}
+    completion_dates = {
+        item for (hid, item) in completions if hid == habit.id and item == day
+    }
     skipped_dates = {item for (hid, item) in skipped if hid == habit.id and item == day}
     missed_dates = {item for (hid, item) in missed if hid == habit.id and item == day}
     return day_status_for_date(
@@ -238,7 +246,9 @@ def build_status_map_for_habit(
     }
 
 
-def validate_date_range(validation_service: ValidationService, from_date: date, to_date: date) -> None:
+def validate_date_range(
+    validation_service: ValidationService, from_date: date, to_date: date
+) -> None:
     validation_service.validate_schedule_date(from_date)
     validation_service.validate_schedule_date(to_date)
     if from_date > to_date:

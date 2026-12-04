@@ -27,7 +27,7 @@ class VerifyEmailRequest(BaseModel):
     verification_code: str = Field(min_length=4, max_length=12)
 
 
-class ForgetPasswordRequest(BaseModel):
+class PasswordResetRequest(BaseModel):
     email: EmailStr
 
 

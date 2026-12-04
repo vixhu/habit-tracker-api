@@ -4,7 +4,7 @@ from fastapi import Depends, HTTPException
 
 from app.d1 import DatabaseError, execute, execute_batch, fetch_one
 from app.schemas.sessions import SessionListResponse, SessionResponse
-from app.schemas.users import UserCreate, UserPrivate
+from app.schemas.users import PrivateUserResponse, UserCreate
 from app.services.email_service import EmailService, get_email_service
 from app.services.password_service import PasswordService, get_password_service
 from app.services.token_service import (
@@ -148,7 +148,7 @@ class AuthService:
             "message": "User logged out of all devices successfully",
         }
 
-    async def forget_password(self, email: str):
+    async def request_password_reset(self, email: str):
         user = await fetch_one(self.db, "SELECT * FROM users WHERE email = ?", (email,))
         if user is not None and user.is_active:
             reset_token = await self.token_service.create_reset_token(user.id)
@@ -195,7 +195,9 @@ class AuthService:
         )
         return {"status": "success", "message": "Password reset successfully"}
 
-    async def change_password(self, token: str, current_password: str, new_password: str):
+    async def change_password(
+        self, token: str, current_password: str, new_password: str
+    ):
         raw = normalize_bearer_token(token)
         user_id = self.token_service.verify_access_token(raw)
         user = await self.user_service.get_user_by_id(int(user_id))
@@ -256,7 +258,7 @@ class AuthService:
         )
         return {"status": "success", "message": "Email verified successfully"}
 
-    async def get_current_user(self, token: str) -> UserPrivate:
+    async def get_current_user(self, token: str) -> PrivateUserResponse:
         return await self.user_service.get_me(token)
 
     async def list_sessions(self, token: str) -> SessionListResponse:
@@ -272,9 +274,7 @@ class AuthService:
         return {"status": "success", "message": "Session revoked successfully"}
 
     async def check_username_available(self, username: str) -> dict:
-        return {
-            "available": not await self.validation_service.username_taken(username)
-        }
+        return {"available": not await self.validation_service.username_taken(username)}
 
     async def check_email_available(self, email: str) -> dict:
         return {"available": not await self.validation_service.email_taken(email)}

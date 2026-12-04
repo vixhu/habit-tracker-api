@@ -6,8 +6,8 @@ from app.schemas.dashboard import (
     AtRiskHabitsResponse,
     DailyHabitsStreakResponse,
     RecentActivityResponse,
-    TodaysCompletionsSummary,
-    TodaysDashboardResponse,
+    TodayCompletionsSummary,
+    TodayDashboardResponse,
     UpcomingHabitsResponse,
     WeeklyDashboardResponse,
 )
@@ -17,7 +17,7 @@ from app.services.token_service import get_bearer_token
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
 
-@router.get("/today", response_model=TodaysDashboardResponse)
+@router.get("/today", response_model=TodayDashboardResponse)
 async def get_todays_dashboard(
     date: date | None = None,
     token: str = Depends(get_bearer_token),
@@ -27,15 +27,15 @@ async def get_todays_dashboard(
 
 
 @router.get("/daily-streaks", response_model=DailyHabitsStreakResponse)
-async def get_daily_habits_streak(
+async def get_daily_habit_streaks(
     date: date | None = None,
     token: str = Depends(get_bearer_token),
     dashboard_service: DashboardService = Depends(get_dashboard_service),
 ):
-    return await dashboard_service.get_daily_habits_streak(token, date)
+    return await dashboard_service.get_daily_habit_streaks(token, date)
 
 
-@router.get("/today/completions-summary", response_model=TodaysCompletionsSummary)
+@router.get("/today/completions-summary", response_model=TodayCompletionsSummary)
 async def get_todays_completions_summary(
     date: date | None = None,
     token: str = Depends(get_bearer_token),

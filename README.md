@@ -62,4 +62,4 @@ uv run pytest
 | Insights | `/insights` |
 | Health | `/health` |
 
-Also: `GET /users/me`, `GET /users/me/export`, `GET /auth/me`, `GET /auth/sessions`, `GET /auth/check-username`, `GET /auth/check-email`, and `DELETE /habit-events/habits/{habit_id}/miss`.
+Also: `GET /users/me`, `GET /users/me/export`, `GET /auth/me`, `GET /auth/sessions`, `GET /auth/check-username`, `GET /auth/check-email`, and `DELETE /habits/{habit_id}/events/miss`.

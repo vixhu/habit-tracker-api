@@ -21,8 +21,10 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-class HabitTrackingService:
-    def __init__(self, db, user_service: UserService, validation_service: ValidationService):
+class HabitEventService:
+    def __init__(
+        self, db, user_service: UserService, validation_service: ValidationService
+    ):
         self.db = db
         self.user_service = user_service
         self.validation_service = validation_service
@@ -78,12 +80,15 @@ class HabitTrackingService:
         today = now.date()
         await assert_habit_scheduled_on_date(self.db, habit, today)
         await assert_no_completion_or_skip_on_day(self.db, user, habit, today)
-        if await find_event_on_day(self.db, user.id, habit.id, "missed", today) is not None:
+        if (
+            await find_event_on_day(self.db, user.id, habit.id, "missed", today)
+            is not None
+        ):
             raise HTTPException(status_code=400, detail="Habit already missed")
         await self._insert_event(user, habit, "missed", now)
         return {"status": "success", "message": "Habit missed successfully"}
 
-    async def update_missed_reason(self, habit_id, missed_id, reason, token):
+    async def update_missed_reason(self, habit_id, miss_id, reason, token):
         user = await self.user_service.get_user_from_token(token)
         habit = await get_user_habit(self.db, user.id, habit_id)
         assert_habit_trackable(habit)
@@ -93,7 +98,7 @@ class HabitTrackingService:
             SELECT * FROM habit_events
             WHERE id = ? AND user_id = ? AND habit_id = ? AND event_type = 'missed'
             """,
-            (missed_id, user.id, habit.id),
+            (miss_id, user.id, habit.id),
         )
         if miss_event is None:
             raise HTTPException(status_code=404, detail="Habit miss not found")
@@ -116,7 +121,9 @@ class HabitTrackingService:
         )
         if existing_miss is None:
             raise HTTPException(status_code=400, detail="Habit not missed today")
-        await execute(self.db, "DELETE FROM habit_events WHERE id = ?", (existing_miss.id,))
+        await execute(
+            self.db, "DELETE FROM habit_events WHERE id = ?", (existing_miss.id,)
+        )
         return {"status": "success", "message": "Miss undone successfully"}
 
     async def undo_skip(self, habit_id, token):
@@ -130,10 +137,12 @@ class HabitTrackingService:
         )
         if existing_skip is None:
             raise HTTPException(status_code=400, detail="Habit not skipped")
-        await execute(self.db, "DELETE FROM habit_events WHERE id = ?", (existing_skip.id,))
+        await execute(
+            self.db, "DELETE FROM habit_events WHERE id = ?", (existing_skip.id,)
+        )
         return {"status": "success", "message": "Skip undone successfully"}
 
-    async def get_missed_habits(self, token):
+    async def list_missed_habits(self, token):
         user = await self.user_service.get_user_from_token(token)
         misses = await fetch_all(
             self.db,
@@ -146,7 +155,7 @@ class HabitTrackingService:
         )
         return [self._miss_payload(event) for event in misses]
 
-    async def get_miss_by_date(self, on_date: date, token):
+    async def list_misses_by_date(self, on_date: date, token):
         user = await self.user_service.get_user_from_token(token)
         self.validation_service.validate_schedule_date(on_date)
         day_start, day_end = utc_day_window(on_date)
@@ -163,7 +172,7 @@ class HabitTrackingService:
         )
         return [self._miss_payload(event) for event in misses]
 
-    async def get_miss_by_habit_id(self, habit_id: int, token):
+    async def list_habit_misses(self, habit_id: int, token):
         user = await self.user_service.get_user_from_token(token)
         await get_user_habit(self.db, user.id, habit_id)
         misses = await fetch_all(
@@ -178,9 +187,9 @@ class HabitTrackingService:
         return [self._miss_payload(event) for event in misses]
 
 
-async def get_habit_tracking_service(
+async def get_habit_event_service(
     db=Depends(get_db),
     user_service: UserService = Depends(get_user_service),
     validation_service: ValidationService = Depends(get_validation_service),
-) -> HabitTrackingService:
-    return HabitTrackingService(db, user_service, validation_service)
+) -> HabitEventService:
+    return HabitEventService(db, user_service, validation_service)

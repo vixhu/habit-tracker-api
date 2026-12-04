@@ -15,8 +15,8 @@ from app.schemas.dashboard import (
     DashboardHighlights,
     RecentActivityItem,
     RecentActivityResponse,
-    TodaysCompletionsSummary,
-    TodaysDashboardResponse,
+    TodayCompletionsSummary,
+    TodayDashboardResponse,
     UpcomingHabitItem,
     UpcomingHabitsResponse,
     WeeklyAggregateSummary,
@@ -24,7 +24,7 @@ from app.schemas.dashboard import (
     WeeklyDaySummary,
     WeeklyHabitSummary,
 )
-from app.schemas.streak import DayStatus
+from app.schemas.streaks import DayStatus
 from app.services.habit_day_utils import (
     active_habits,
     batch_completions,
@@ -98,7 +98,9 @@ class BatchContext:
 
 
 class DashboardService:
-    def __init__(self, db, user_service: UserService, validation_service: ValidationService):
+    def __init__(
+        self, db, user_service: UserService, validation_service: ValidationService
+    ):
         self.db = db
         self.user_service = user_service
         self.validation_service = validation_service
@@ -106,14 +108,18 @@ class DashboardService:
     async def _get_user(self, token: str):
         return await self.user_service.get_user_from_token(token)
 
-    async def _load_batch_context(self, user, habits: list, from_date: date, to_date: date):
+    async def _load_batch_context(
+        self, user, habits: list, from_date: date, to_date: date
+    ):
         validate_date_range(self.validation_service, from_date, to_date)
         habit_ids = [habit.id for habit in habits]
         schedules = await batch_schedules(self.db, habit_ids)
         completions = await batch_completions(
             self.db, user.id, habit_ids, from_date, to_date
         )
-        skipped, missed = await batch_event_dates(self.db, user, habit_ids, from_date, to_date)
+        skipped, missed = await batch_event_dates(
+            self.db, user, habit_ids, from_date, to_date
+        )
         return BatchContext(
             user=user,
             today=user_today(user),
@@ -130,7 +136,9 @@ class DashboardService:
         self.validation_service.validate_schedule_date(reference)
         return reference
 
-    def _summary_for_date(self, ctx: BatchContext, day: date) -> TodaysCompletionsSummary:
+    def _summary_for_date(
+        self, ctx: BatchContext, day: date
+    ) -> TodayCompletionsSummary:
         scheduled = 0
         completed = 0
         skipped = 0
@@ -150,7 +158,7 @@ class DashboardService:
             elif status == InternalDayStatus.PENDING:
                 pending += 1
         rate = (completed + skipped) / scheduled if scheduled else 0.0
-        return TodaysCompletionsSummary(
+        return TodayCompletionsSummary(
             scheduled=scheduled,
             completed=completed,
             skipped=skipped,
@@ -191,7 +199,7 @@ class DashboardService:
 
     async def get_todays_dashboard(
         self, token: str, reference_date: date | None = None
-    ) -> TodaysDashboardResponse:
+    ) -> TodayDashboardResponse:
         user = await self._get_user(token)
         day = self._resolve_date(user, reference_date)
         habits = await active_habits(self.db, user.id)
@@ -226,21 +234,23 @@ class DashboardService:
         first_dow = await first_day_of_week(self.db, user.id)
         week_start, week_end = week_bounds(day, first_dow)
         week_ctx = await self._load_batch_context(user, habits, week_start, week_end)
-        weekly_rate = self._weekly_rate_through_date(week_ctx, week_start, week_end, day)
+        weekly_rate = self._weekly_rate_through_date(
+            week_ctx, week_start, week_end, day
+        )
         highlights = DashboardHighlights(
             best_current_streak=best_streak,
             best_streak_habit_id=best_habit_id,
             weekly_success_rate=weekly_rate,
             unread_insights_count=await self._unread_insights_count(user.id),
         )
-        return TodaysDashboardResponse(
+        return TodayDashboardResponse(
             date=day,
             summary=summary,
             habits=habit_items,
             highlights=highlights,
         )
 
-    async def get_daily_habits_streak(
+    async def get_daily_habit_streaks(
         self, token: str, reference_date: date | None = None
     ) -> DailyHabitsStreakResponse:
         user = await self._get_user(token)
@@ -267,7 +277,7 @@ class DashboardService:
 
     async def get_todays_completions_summary(
         self, token: str, reference_date: date | None = None
-    ) -> TodaysCompletionsSummary:
+    ) -> TodayCompletionsSummary:
         user = await self._get_user(token)
         day = self._resolve_date(user, reference_date)
         habits = await active_habits(self.db, user.id)
@@ -312,7 +322,9 @@ class DashboardService:
             weekdays = ctx.schedule_weekdays_for(habit.id)
             scheduled = scheduled_dates(habit, weekdays, start, end)
             status_by_date = {item: ctx.day_status(habit, item) for item in scheduled}
-            scheduled_count, successful, rate = completion_rate(scheduled, status_by_date)
+            scheduled_count, successful, rate = completion_rate(
+                scheduled, status_by_date
+            )
             if scheduled_count == 0:
                 continue
             by_habit.append(
@@ -352,8 +364,12 @@ class DashboardService:
                 if current == today and not include_today_pending:
                     if status == InternalDayStatus.PENDING:
                         continue
-                for target_time in ctx.target_times_on_date(habit.id, current) or [None]:
-                    day_status = self._status_to_api(status) if current == today else None
+                for target_time in ctx.target_times_on_date(habit.id, current) or [
+                    None
+                ]:
+                    day_status = (
+                        self._status_to_api(status) if current == today else None
+                    )
                     items.append(
                         UpcomingHabitItem(
                             habit_id=habit.id,
@@ -390,7 +406,9 @@ class DashboardService:
             if key in seen:
                 return
             seen.add(key)
-            items.append(AtRiskHabitItem(habit_id=habit.id, title=habit.title, reason=reason))
+            items.append(
+                AtRiskHabitItem(habit_id=habit.id, title=habit.title, reason=reason)
+            )
 
         for habit in habits:
             if ctx.is_scheduled_on_date(habit, day):
@@ -408,7 +426,9 @@ class DashboardService:
                         add_item(habit, "missed_yesterday")
         return AtRiskHabitsResponse(date=day, items=items)
 
-    async def get_recent_activity(self, token: str, limit: int = 10) -> RecentActivityResponse:
+    async def get_recent_activity(
+        self, token: str, limit: int = 10
+    ) -> RecentActivityResponse:
         if limit < 1:
             raise HTTPException(status_code=400, detail="limit must be at least 1")
         user = await self._get_user(token)

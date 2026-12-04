@@ -23,7 +23,9 @@ class InsightService:
         if unread_only:
             where += " AND is_read = 0"
         total_row = await fetch_one(
-            self.db, f"SELECT COUNT(*) AS total FROM ai_insights WHERE {where}", tuple(params)
+            self.db,
+            f"SELECT COUNT(*) AS total FROM ai_insights WHERE {where}",
+            tuple(params),
         )
         total = int(total_row["total"]) if total_row is not None else 0
         rows = await fetch_page(

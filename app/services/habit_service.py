@@ -14,7 +14,9 @@ def _now() -> datetime:
 
 
 class HabitService:
-    def __init__(self, db, user_service: UserService, validation_service: ValidationService):
+    def __init__(
+        self, db, user_service: UserService, validation_service: ValidationService
+    ):
         self.db = db
         self.user_service = user_service
         self.validation_service = validation_service
@@ -54,7 +56,7 @@ class HabitService:
         await self.user_service.get_user_from_token(token)
         return await self.validation_service.check_if_user_habit_exists(habit_id, token)
 
-    async def get_all_habits(self, token):
+    async def list_habits(self, token):
         user = await self.user_service.get_user_from_token(token)
         return await fetch_all(
             self.db, "SELECT * FROM habits WHERE user_id = ?", (user.id,)
@@ -96,7 +98,9 @@ class HabitService:
 
     async def archive_habit(self, habit_id, token):
         user = await self.user_service.get_user_from_token(token)
-        habit = await self.validation_service.check_if_user_habit_exists(habit_id, token)
+        habit = await self.validation_service.check_if_user_habit_exists(
+            habit_id, token
+        )
         await execute(
             self.db,
             "UPDATE habits SET is_archived = 1, updated_at = ?, updated_by = ? WHERE id = ?",
@@ -106,7 +110,9 @@ class HabitService:
 
     async def restore_habit(self, habit_id, token):
         user = await self.user_service.get_user_from_token(token)
-        habit = await self.validation_service.check_if_user_habit_exists(habit_id, token)
+        habit = await self.validation_service.check_if_user_habit_exists(
+            habit_id, token
+        )
         await execute(
             self.db,
             "UPDATE habits SET is_archived = 0, updated_at = ?, updated_by = ? WHERE id = ?",
@@ -116,7 +122,9 @@ class HabitService:
 
     async def delete_habit(self, habit_id, token):
         await self.user_service.get_user_from_token(token)
-        habit = await self.validation_service.check_if_user_habit_exists(habit_id, token)
+        habit = await self.validation_service.check_if_user_habit_exists(
+            habit_id, token
+        )
         await execute(self.db, "DELETE FROM habits WHERE id = ?", (habit.id,))
         return {"status": "success", "message": "Habit deleted successfully"}
 

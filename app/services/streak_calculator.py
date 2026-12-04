@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 from enum import Enum
 from zoneinfo import ZoneInfo
 
-from app.schemas.streak import StreakHistoryPoint
+from app.schemas.streaks import StreakHistoryPoint
 
 
 class InternalDayStatus(str, Enum):

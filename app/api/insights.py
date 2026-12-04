@@ -21,7 +21,7 @@ async def list_insights(
     )
 
 
-@router.patch("/{insight_id}/read", response_model=MessageResponse)
+@router.patch("/{insight_id}", response_model=MessageResponse)
 async def mark_insight_read(
     insight_id: int,
     token: str = Depends(get_bearer_token),
@@ -30,7 +30,7 @@ async def mark_insight_read(
     return await insight_service.mark_read(insight_id, token)
 
 
-@router.post("/read-all", response_model=MessageResponse)
+@router.patch("", response_model=MessageResponse)
 async def mark_all_insights_read(
     token: str = Depends(get_bearer_token),
     insight_service: InsightService = Depends(get_insight_service),

@@ -4,14 +4,16 @@ from zoneinfo import ZoneInfo
 from fastapi import Depends, HTTPException
 
 from app.d1 import execute, fetch_all
-from app.schemas.habit_completion import HabitCompletionCreate, HabitCompletionUpdate
+from app.schemas.habit_completions import HabitCompletionCreate, HabitCompletionUpdate
 from app.services.user_service import UserService, get_user_service
 from app.services.validation_service import ValidationService, get_validation_service
 from database import get_db
 
 
 class HabitCompletionService:
-    def __init__(self, db, user_service: UserService, validation_service: ValidationService):
+    def __init__(
+        self, db, user_service: UserService, validation_service: ValidationService
+    ):
         self.db = db
         self.user_service = user_service
         self.validation_service = validation_service
@@ -72,7 +74,9 @@ class HabitCompletionService:
             )
         )
         await execute(
-            self.db, "DELETE FROM habit_completions WHERE id = ?", (habit_completion.id,)
+            self.db,
+            "DELETE FROM habit_completions WHERE id = ?",
+            (habit_completion.id,),
         )
         return {"status": "success", "message": "Habit completion undone successfully"}
 
@@ -115,7 +119,7 @@ class HabitCompletionService:
         )
         return {"status": "success", "message": "Habit completion updated successfully"}
 
-    async def get_completion_by_date(self, on_date: date, token):
+    async def list_completions_by_date(self, on_date: date, token):
         user = await self.user_service.get_user_from_token(token)
         return await fetch_all(
             self.db,
@@ -126,7 +130,7 @@ class HabitCompletionService:
             (user.id, on_date),
         )
 
-    async def get_all_habit_completions(self, habit_id, token):
+    async def list_habit_completions(self, habit_id, token):
         user = await self.user_service.get_user_from_token(token)
         habit_completions = await fetch_all(
             self.db,
@@ -142,9 +146,11 @@ class HabitCompletionService:
 
     async def get_daily_completions(self, on_date: date, token):
         self.validation_service.validate_schedule_date(on_date)
-        return await self.get_completion_by_date(on_date, token)
+        return await self.list_completions_by_date(on_date, token)
 
-    async def get_completions_by_date_range(self, from_date: date, to_date: date, token):
+    async def get_completions_by_date_range(
+        self, from_date: date, to_date: date, token
+    ):
         user = await self.user_service.get_user_from_token(token)
         self.validation_service.validate_schedule_date(from_date)
         self.validation_service.validate_schedule_date(to_date)

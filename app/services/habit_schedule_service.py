@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from fastapi import Depends, HTTPException
 
 from app.d1 import execute, execute_batch, fetch_all
-from app.schemas.habit_schedule import (
+from app.schemas.habit_schedules import (
     HabitScheduleCreate,
     HabitScheduleReplace,
     HabitScheduleUpdate,
@@ -59,7 +59,7 @@ class HabitScheduleService:
         )
         return {"status": "success", "message": "Habit schedule created successfully"}
 
-    async def get_all_habit_schedules(self, token):
+    async def list_habit_schedules(self, token):
         user = await self.user_service.get_user_from_token(token)
         return await fetch_all(
             self.db,
@@ -106,7 +106,9 @@ class HabitScheduleService:
         )
         return {"status": "success", "message": "Habit schedule updated successfully"}
 
-    async def replace_habit_schedules(self, habit_schedule: HabitScheduleReplace, token):
+    async def replace_habit_schedules(
+        self, habit_schedule: HabitScheduleReplace, token
+    ):
         user = await self.user_service.get_user_from_token(token)
         habit = await self.validation_service.check_if_user_habit_exists(
             habit_schedule.habit_id, token
@@ -155,10 +157,12 @@ class HabitScheduleService:
         current = await self.validation_service.check_if_user_habit_schedule_exists(
             schedule_id, token
         )
-        await execute(self.db, "DELETE FROM habit_schedules WHERE id = ?", (current.id,))
+        await execute(
+            self.db, "DELETE FROM habit_schedules WHERE id = ?", (current.id,)
+        )
         return {"status": "success", "message": "Habit schedule deleted successfully"}
 
-    async def get_schedules_habits_for_a_date(self, when: datetime, token):
+    async def list_schedules_for_date(self, when: datetime, token):
         user = await self.user_service.get_user_from_token(token)
         schedule_date = self.validation_service.validate_schedule_date(when)
         habit_schedules = await fetch_all(

@@ -146,7 +146,9 @@ async def fetch_all(db, sql: str, params=()) -> list[Row]:
             raw_rows = payload
         else:
             raw_rows = []
-        return [row for item in raw_rows if (row := _row_from_mapping(item)) is not None]
+        return [
+            row for item in raw_rows if (row := _row_from_mapping(item)) is not None
+        ]
     except DatabaseError:
         raise
     except Exception as exc:
@@ -289,7 +291,9 @@ class LocalDatabase:
                     rows = [Row(dict(record)) for record in cursor.fetchall()]
                 outputs.append(
                     {
-                        "changes": cursor.rowcount if cursor.rowcount is not None else 0,
+                        "changes": cursor.rowcount
+                        if cursor.rowcount is not None
+                        else 0,
                         "last_row_id": cursor.lastrowid or 0,
                         "rows": rows,
                     }

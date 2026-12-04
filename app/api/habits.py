@@ -18,11 +18,11 @@ async def create_habit(
 
 
 @router.get("", response_model=list[HabitResponse])
-async def get_all_habits(
+async def list_habits(
     token: str = Depends(get_bearer_token),
     habit_service: HabitService = Depends(get_habit_service),
 ):
-    return await habit_service.get_all_habits(token)
+    return await habit_service.list_habits(token)
 
 
 @router.get("/archived", response_model=list[HabitResponse])

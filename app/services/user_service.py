@@ -4,10 +4,10 @@ from fastapi import Depends, HTTPException
 
 from app.d1 import execute, fetch_all, fetch_one, placeholders
 from app.schemas.users import (
+    PrivateUserResponse,
     PublicHabitSummary,
     PublicProfileResponse,
-    UserPrivate,
-    UserPublic,
+    PublicUserResponse,
     UserUpdate,
 )
 from app.services.password_service import PasswordService, get_password_service
@@ -79,13 +79,13 @@ class UserService:
             (user.id,),
         )
         return PublicProfileResponse(
-            user=UserPublic.model_validate(user),
+            user=PublicUserResponse.model_validate(user),
             habits=[PublicHabitSummary.model_validate(habit) for habit in habits],
         )
 
-    async def get_me(self, token: str) -> UserPrivate:
+    async def get_me(self, token: str) -> PrivateUserResponse:
         user = await self.get_user_from_token(token)
-        return UserPrivate.model_validate(user)
+        return PrivateUserResponse.model_validate(user)
 
     async def get_profile(self, username: str, token: str):
         user = await self.get_user_from_token(token)
@@ -98,7 +98,7 @@ class UserService:
             raise HTTPException(
                 status_code=403, detail="You are not authorized to view this profile"
             )
-        return UserPrivate.model_validate(profile)
+        return PrivateUserResponse.model_validate(profile)
 
     async def get_user_from_token(self, token):
         user_id = self.token_service.verify_access_token(normalize_bearer_token(token))
@@ -165,7 +165,7 @@ class UserService:
         )
         return {
             "exported_at": _now().isoformat(),
-            "user": UserPrivate.model_validate(user).model_dump(mode="json"),
+            "user": PrivateUserResponse.model_validate(user).model_dump(mode="json"),
             "settings": settings_row.to_dict() if settings_row else None,
             "habits": [habit.to_dict() for habit in habits],
             "habit_schedules": [schedule.to_dict() for schedule in schedules],
