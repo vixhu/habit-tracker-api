@@ -1,6 +1,5 @@
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 
-from app.rate_limit import limiter
 from app.schemas.auth import (
     ChangePasswordRequest,
     ForgetPasswordRequest,
@@ -15,7 +14,6 @@ from app.schemas.session import SessionListResponse
 from app.schemas.user import MessageResponse, UserCreate, UserPrivate
 from app.services.auth_service import AuthService, get_auth_service
 from app.services.token_service import get_bearer_token
-from config import settings
 
 router = APIRouter(prefix="/auth", tags=["Auth API"])
 
@@ -29,9 +27,7 @@ def get_me(
 
 
 @router.get("/check-username", response_model=AvailabilityResponse)
-@limiter.limit(settings.auth_rate_limit)
 def check_username(
-    request: Request,
     username: str,
     auth_service: AuthService = Depends(get_auth_service),
 ):
@@ -39,9 +35,7 @@ def check_username(
 
 
 @router.get("/check-email", response_model=AvailabilityResponse)
-@limiter.limit(settings.auth_rate_limit)
 def check_email(
-    request: Request,
     email: str,
     auth_service: AuthService = Depends(get_auth_service),
 ):
@@ -66,9 +60,7 @@ def revoke_session(
 
 
 @router.post("/register", response_model=MessageResponse)
-@limiter.limit(settings.auth_rate_limit)
 def register(
-    request: Request,
     user_create: UserCreate,
     auth_service: AuthService = Depends(get_auth_service),
 ):
@@ -76,9 +68,7 @@ def register(
 
 
 @router.post("/login")
-@limiter.limit(settings.auth_rate_limit)
 def login(
-    request: Request,
     body: LoginRequest,
     auth_service: AuthService = Depends(get_auth_service),
 ):
@@ -86,9 +76,7 @@ def login(
 
 
 @router.post("/refresh")
-@limiter.limit(settings.auth_rate_limit)
 def refresh(
-    request: Request,
     body: RefreshRequest,
     auth_service: AuthService = Depends(get_auth_service),
 ):
@@ -112,9 +100,7 @@ def logout_all(
 
 
 @router.post("/forget-password", response_model=MessageResponse)
-@limiter.limit(settings.auth_rate_limit)
 def forget_password(
-    request: Request,
     body: ForgetPasswordRequest,
     auth_service: AuthService = Depends(get_auth_service),
 ):
@@ -122,9 +108,7 @@ def forget_password(
 
 
 @router.post("/verify-reset-token", response_model=MessageResponse)
-@limiter.limit(settings.auth_rate_limit)
 def verify_reset_token(
-    request: Request,
     reset_token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
 ):
@@ -132,9 +116,7 @@ def verify_reset_token(
 
 
 @router.post("/reset-password", response_model=MessageResponse)
-@limiter.limit(settings.auth_rate_limit)
 def reset_password(
-    request: Request,
     body: ResetPasswordRequest,
     reset_token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
@@ -152,9 +134,7 @@ def change_password(
 
 
 @router.post("/verify-email/send", response_model=MessageResponse)
-@limiter.limit(settings.auth_rate_limit)
 def send_verification_email(
-    request: Request,
     token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
 ):
@@ -162,9 +142,7 @@ def send_verification_email(
 
 
 @router.post("/verify-email/confirm", response_model=MessageResponse)
-@limiter.limit(settings.auth_rate_limit)
 def verify_email(
-    request: Request,
     body: VerifyEmailRequest,
     token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
@@ -173,9 +151,7 @@ def verify_email(
 
 
 @router.post("/verify-email/resend", response_model=MessageResponse)
-@limiter.limit(settings.auth_rate_limit)
 def resend_verification_email(
-    request: Request,
     token: str = Depends(get_bearer_token),
     auth_service: AuthService = Depends(get_auth_service),
 ):

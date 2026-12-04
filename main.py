@@ -4,9 +4,6 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from slowapi import _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
-from slowapi.middleware import SlowAPIMiddleware
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.auth import router as auth_router
@@ -23,7 +20,6 @@ from app.api.users import router as users_router
 from app.db_bootstrap import ensure_tables
 from app.health import health_payload
 from app.middleware.request_id import RequestIDMiddleware
-from app.rate_limit import limiter
 from config import settings
 
 logger = logging.getLogger(__name__)
@@ -37,9 +33,6 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Habit Tracker API", lifespan=lifespan)
-app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-app.add_middleware(SlowAPIMiddleware)
 app.add_middleware(RequestIDMiddleware)
 
 if settings.should_bootstrap_tables:

@@ -17,7 +17,6 @@ from app.schemas.user import (
     UserPublic,
     UserUpdate,
 )
-from app.services.password_service import PasswordService, get_password_service
 from app.services.token_service import (
     TokenService,
     get_token_service,
@@ -32,13 +31,11 @@ class UserService:
         self,
         db: Session,
         validation_service: ValidationService,
-        password_service: PasswordService,
         token_service: TokenService,
     ):
 
         self.db = db
         self.validation_service = validation_service
-        self.password_service = password_service
         self.token_service = token_service
 
     def update_profile(self, user_update: UserUpdate, token):
@@ -197,10 +194,9 @@ class UserService:
             user.deleted_by = user_id
             self.db.commit()
             return {"status": "success", "message": "Account deleted successfully"}
-        else:
-            raise HTTPException(
-                status_code=403, detail="You are not authorized to delete this account"
-            )
+        raise HTTPException(
+            status_code=403, detail="You are not authorized to delete this account"
+        )
 
     def get_user_by_id(self, user_id: int):
         user = self.db.query(User).filter(User.id == user_id).first()
@@ -212,7 +208,6 @@ class UserService:
 def get_user_service(
     db: Session = Depends(get_db),
     validation_service=Depends(get_validation_service),
-    password_service=Depends(get_password_service),
     token_service=Depends(get_token_service),
 ) -> UserService:
-    return UserService(db, validation_service, password_service, token_service)
+    return UserService(db, validation_service, token_service)

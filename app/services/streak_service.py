@@ -24,16 +24,12 @@ from app.services.habit_day_utils import (
     validate_date_range,
 )
 from app.services.streak_calculator import (
-    InternalDayStatus,
     completion_rate,
     consistency_score,
-    day_status_for_date,
     history_series,
-    is_streak_success,
     longest_streak_segment,
     scheduled_dates,
     streak_length_backward,
-    user_timezone,
     user_today,
     week_bounds,
 )
@@ -42,13 +38,6 @@ from app.services.validation_service import ValidationService, get_validation_se
 from database import get_db
 
 DEFAULT_RANGE_DAYS = 30
-
-__all__ = [
-    "InternalDayStatus",
-    "day_status_for_date",
-    "is_streak_success",
-    "user_timezone",
-]
 
 
 class StreakService:

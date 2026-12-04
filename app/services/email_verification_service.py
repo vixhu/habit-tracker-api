@@ -6,18 +6,14 @@ from sqlalchemy.orm import Session
 
 from app.models.email_otp import EmailOTP
 from app.services.email_delivery_service import send_otp_email
-from app.services.token_service import TokenService, get_token_service
 from app.services.user_service import UserService, get_user_service
 from config import settings
 from database import get_db
 
 
 class EmailVerificationService:
-    def __init__(
-        self, db: Session, token_service: TokenService, user_service: UserService
-    ):
+    def __init__(self, db: Session, user_service: UserService):
         self.db = db
-        self.token_service = token_service
         self.user_service = user_service
 
     def generate_otp(self) -> str:
@@ -93,7 +89,6 @@ class EmailVerificationService:
 
 def get_email_verification_service(
     db: Session = Depends(get_db),
-    token_service: TokenService = Depends(get_token_service),
     user_service: UserService = Depends(get_user_service),
 ) -> EmailVerificationService:
-    return EmailVerificationService(db, token_service, user_service)
+    return EmailVerificationService(db, user_service)

@@ -37,8 +37,6 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_use_tls: bool = True
 
-    auth_rate_limit: str = "20/minute"
-
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
