@@ -159,22 +159,6 @@ class TokenService:
             (user_id, utc_now()),
         )
 
-    async def revoke_refresh_token(self, refresh_token: str) -> None:
-        token_hash = self._hash_token(refresh_token)
-        now = utc_now()
-        await execute(
-            self.db,
-            """
-            UPDATE user_sessions
-            SET is_revoked = 1,
-                revoked_at = ?,
-                updated_at = ?,
-                updated_by = user_id
-            WHERE refresh_token_hash = ? AND is_revoked = 0
-            """,
-            (now, now, token_hash),
-        )
-
     @staticmethod
     def verify_temp_token(token: str):
         try:
@@ -198,14 +182,6 @@ class TokenService:
             (user_id, utc_now()),
         )
 
-    @staticmethod
-    def decode_token(token: str, secret: str):
-        try:
-            payload = jwt_decode(token, secret, algorithms=[settings.algorithm])
-            return payload["sub"]
-        except InvalidTokenError:
-            raise HTTPException(status_code=401, detail="Invalid or expired Token")
-
     async def get_password_reset_token(self, reset_token: str):
         user_id = self.verify_temp_token(reset_token)
         token_hash = self._hash_token(reset_token)
@@ -225,13 +201,6 @@ class TokenService:
                 status_code=400, detail="Invalid or expired reset token"
             )
         return password_reset_token
-
-    async def mark_reset_token_used(self, password_reset_token) -> None:
-        await execute(
-            self.db,
-            "UPDATE password_reset_tokens SET is_used = 1 WHERE id = ?",
-            (password_reset_token.id,),
-        )
 
     async def create_reset_token(self, user_id: int):
         await self.invalidate_unused_reset_tokens(user_id)
@@ -331,13 +300,6 @@ class TokenService:
             {"exp": expire, "iat": issued_at, "jti": secrets.token_hex(16)}
         )
         return jwt_encode(to_encode, secret, algorithm=settings.algorithm)
-
-    def create_temp_token(self, user_id: int, user_role: str):
-        return self.create_jwt_token(
-            data={"sub": str(user_id), "role": user_role},
-            secret=settings.temp_secret,
-            expires_delta=timedelta(minutes=settings.reset_token_expire_minutes),
-        )
 
 
 async def get_token_service(db=Depends(get_db)) -> TokenService:

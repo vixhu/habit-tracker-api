@@ -69,21 +69,6 @@ async def list_completions_by_date(
 
 
 @router.get(
-    "/habit-completions/daily/{completion_date}",
-    response_model=list[HabitCompletionResponse],
-    include_in_schema=False,
-)
-async def list_daily_completions(
-    completion_date: date,
-    token: str = Depends(get_bearer_token),
-    habit_completion_service: HabitCompletionService = Depends(
-        get_habit_completion_service
-    ),
-):
-    return await habit_completion_service.get_daily_completions(completion_date, token)
-
-
-@router.get(
     "/habits/{habit_id}/completions", response_model=list[HabitCompletionResponse]
 )
 async def list_habit_completions(

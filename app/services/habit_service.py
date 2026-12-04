@@ -53,7 +53,6 @@ class HabitService:
         return {"status": "success", "message": "Habit created successfully"}
 
     async def get_habit_by_id(self, habit_id, token):
-        await self.user_service.get_user_from_token(token)
         return await self.validation_service.check_if_user_habit_exists(habit_id, token)
 
     async def list_habits(self, token):
@@ -121,7 +120,6 @@ class HabitService:
         return {"status": "success", "message": "Habit restored successfully"}
 
     async def delete_habit(self, habit_id, token):
-        await self.user_service.get_user_from_token(token)
         habit = await self.validation_service.check_if_user_habit_exists(
             habit_id, token
         )

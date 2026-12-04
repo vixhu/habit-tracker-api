@@ -67,7 +67,6 @@ class HabitCompletionService:
         return {"status": "success", "message": "Habit completed successfully"}
 
     async def undo_habit_completion(self, habit_completion_id, token):
-        await self.user_service.get_user_from_token(token)
         habit_completion = (
             await self.validation_service.check_if_user_habit_completion_exists(
                 habit_completion_id, token
@@ -143,10 +142,6 @@ class HabitCompletionService:
         if not habit_completions:
             raise HTTPException(status_code=404, detail="No habit completions found")
         return habit_completions
-
-    async def get_daily_completions(self, on_date: date, token):
-        self.validation_service.validate_schedule_date(on_date)
-        return await self.list_completions_by_date(on_date, token)
 
     async def get_completions_by_date_range(
         self, from_date: date, to_date: date, token

@@ -8,7 +8,6 @@ from app.schemas.habit_schedules import (
     HabitScheduleReplace,
     HabitScheduleUpdate,
 )
-from app.services.habit_service import HabitService, get_habit_service
 from app.services.user_service import UserService, get_user_service
 from app.services.validation_service import ValidationService, get_validation_service
 from database import get_db
@@ -23,12 +22,10 @@ class HabitScheduleService:
         self,
         db,
         user_service: UserService,
-        habit_service: HabitService,
         validation_service: ValidationService,
     ):
         self.db = db
         self.user_service = user_service
-        self.habit_service = habit_service
         self.validation_service = validation_service
 
     async def create_habit_schedule(self, habit_schedule: HabitScheduleCreate, token):
@@ -73,7 +70,6 @@ class HabitScheduleService:
         )
 
     async def get_habit_schedule_by_id(self, schedule_id, token):
-        await self.user_service.get_user_from_token(token)
         return await self.validation_service.check_if_user_habit_schedule_exists(
             schedule_id, token
         )
@@ -146,14 +142,10 @@ class HabitScheduleService:
                     ),
                 )
             )
-        if len(statements) == 1:
-            await execute(self.db, statements[0][0], statements[0][1])
-        else:
-            await execute_batch(self.db, statements)
+        await execute_batch(self.db, statements)
         return {"status": "success", "message": "Habit schedule replaced successfully"}
 
     async def delete_schedule(self, schedule_id, token):
-        await self.user_service.get_user_from_token(token)
         current = await self.validation_service.check_if_user_habit_schedule_exists(
             schedule_id, token
         )
@@ -194,7 +186,6 @@ class HabitScheduleService:
 async def get_habit_schedule_service(
     db=Depends(get_db),
     user_service: UserService = Depends(get_user_service),
-    habit_service: HabitService = Depends(get_habit_service),
     validation_service: ValidationService = Depends(get_validation_service),
 ) -> HabitScheduleService:
-    return HabitScheduleService(db, user_service, habit_service, validation_service)
+    return HabitScheduleService(db, user_service, validation_service)
