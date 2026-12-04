@@ -11,3 +11,4 @@ habit_tracker.db
 node_modules/
 
 .vercel
+/python_modules
